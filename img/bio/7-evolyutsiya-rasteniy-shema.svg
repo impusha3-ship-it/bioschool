@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 165" role="img" aria-label="Ископаемые находки. Отпечатки, споры и остатки стволов. Сравнение признаков. Строение осей, листьев и спорангиев. Выводы о прошлом. Возраст находок и родство растений">
+  <g font-family="system-ui, sans-serif">
+    <rect x="7" y="4" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="22" font-size="12" font-weight="650">Ископаемые находки</text>
+    <text class="d-head" x="18" y="38" font-size="11">Отпечатки, споры и остатки стволов</text>
+    <rect x="7" y="59" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="77" font-size="12" font-weight="650">Сравнение признаков</text>
+    <text class="d-head" x="18" y="93" font-size="11">Строение осей, листьев и спорангиев</text>
+    <rect x="7" y="114" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="132" font-size="12" font-weight="650">Выводы о прошлом</text>
+    <text class="d-head" x="18" y="148" font-size="11">Возраст находок и родство растений</text>
+  </g>
+</svg>

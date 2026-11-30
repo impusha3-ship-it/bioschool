@@ -75,7 +75,17 @@
         },
         { "id": "7-dvudolnye-krestocvetnye-rozocvetnye", "title": "Класс Двудольные: Крестоцветные и Розоцветные", "lab": true },
         { "id": "7-dvudolnye-paslenovye-motylkovye-slozhnocvetnye", "title": "Класс Двудольные: Паслёновые, Мотыльковые и Сложноцветные", "lab": true },
-        { "id": "7-odnodolnye-lileynye-zlaki", "title": "Класс Однодольные: Лилейные и Злаки (Мятликовые)", "lab": true }
+        { "id": "7-odnodolnye-lileynye-zlaki", "title": "Класс Однодольные: Лилейные и Злаки (Мятликовые)", "lab": true },
+        { "id": "7-kulturnye-predstaviteli", "title": "Культурные представители семейств покрытосеменных, их использование человеком" }
+      ]
+    },
+    {
+      "id": "razvitie-rastitelnogo-mira",
+      "title": "Развитие растительного мира на Земле",
+      "hours": 2,
+      "lessons": [
+        { "id": "7-evolyutsiya-rasteniy", "title": "Эволюционное развитие растительного мира на Земле" },
+        { "id": "7-etapy-razvitiya-rasteniy", "title": "Этапы развития наземных растений основных систематических групп" }
       ]
     }
   ]

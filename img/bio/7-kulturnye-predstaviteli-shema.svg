@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 275" role="img" aria-label="Культурное растение. Семейство и урожай. Пшеница. Злаковые: зерновки для муки. Горох. Бобовые: семена для пищи. Рапс. Капустные: семена для масла. Картофель. Паслёновые: клубни для пищи">
+  <g font-family="system-ui, sans-serif">
+    <rect x="7" y="4" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="22" font-size="12" font-weight="650">Культурное растение</text>
+    <text class="d-head" x="18" y="38" font-size="11">Семейство и урожай</text>
+    <rect x="7" y="59" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="77" font-size="12" font-weight="650">Пшеница</text>
+    <text class="d-head" x="18" y="93" font-size="11">Злаковые: зерновки для муки</text>
+    <rect x="7" y="114" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="132" font-size="12" font-weight="650">Горох</text>
+    <text class="d-head" x="18" y="148" font-size="11">Бобовые: семена для пищи</text>
+    <rect x="7" y="169" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="187" font-size="12" font-weight="650">Рапс</text>
+    <text class="d-head" x="18" y="203" font-size="11">Капустные: семена для масла</text>
+    <rect x="7" y="224" width="306" height="44" rx="8" fill="none" stroke="#788b5d"/>
+    <text class="d-row" x="18" y="242" font-size="12" font-weight="650">Картофель</text>
+    <text class="d-head" x="18" y="258" font-size="11">Паслёновые: клубни для пищи</text>
+  </g>
+</svg>
