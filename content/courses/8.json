@@ -35,7 +35,8 @@
         { "id": "8-paukoobraznye", "title": "Паукообразные. Особенности строения и жизнедеятельности" },
         { "id": "8-nasekomye", "title": "Насекомые. Особенности строения и жизнедеятельности", "lab": "практическая" },
         { "id": "8-nasekomye-nepolnoe-prevrashchenie", "title": "Насекомые с неполным превращением", "lab": "практическая" },
-        { "id": "8-nasekomye-polnoe-prevrashchenie", "title": "Насекомые с полным превращением" }
+        { "id": "8-nasekomye-polnoe-prevrashchenie", "title": "Насекомые с полным превращением" },
+        { "id": "8-obshchaya-harakteristika-mollyuskov", "title": "Общая характеристика моллюсков", "lab": "практическая" }
       ]
     }
   ]

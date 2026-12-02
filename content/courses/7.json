@@ -107,6 +107,14 @@
         { "id": "7-rasteniya-goroda", "title": "Растения города. Декоративное цветоводство" },
         { "id": "7-ohrana-rastitelnogo-mira", "title": "Охрана растительного мира" }
       ]
+    },
+    {
+      "id": "griby-lishayniki-bakterii",
+      "title": "Грибы. Лишайники. Бактерии",
+      "hours": 7,
+      "lessons": [
+        { "id": "7-stroenie-bakteriy", "title": "Бактерии — доядерные организмы. Общая характеристика бактерий", "lab": true }
+      ]
     }
   ]
 }

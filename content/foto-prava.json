@@ -320,6 +320,30 @@
       "автор": "Jon Sullivan",
       "лицензия": "CC BY",
       "страница": "https://www.inaturalist.org/photos/1181829"
+    },
+    {
+      "файл": "ustitsa-mikrofoto.jpg",
+      "группа": "растения",
+      "что": "Клетки листа и устьица",
+      "автор": "Ivan Bachev",
+      "лицензия": "CC BY 4.0",
+      "страница": "https://commons.wikimedia.org/wiki/File:Leaf_cells_with_stomata.jpg"
+    },
+    {
+      "файл": "prudovik-bolshoy.jpg",
+      "группа": "моллюски",
+      "что": "Раковина большого прудовика",
+      "автор": "Julien Renoult",
+      "лицензия": "CC BY",
+      "страница": "https://www.inaturalist.org/photos/355739603"
+    },
+    {
+      "файл": "produkty-pitaniya-usda.jpg",
+      "группа": "питание",
+      "что": "Рис, бобы, молоко, овощи и фрукт",
+      "автор": "U.S. Department of Agriculture",
+      "лицензия": "Public domain",
+      "страница": "https://commons.wikimedia.org/wiki/File:Dinner_meal_MyPlate_20210810-FNS-UNC-0016.jpg"
     }
   ]
 }

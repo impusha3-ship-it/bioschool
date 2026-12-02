@@ -81,6 +81,14 @@
         { "id": "9-zabolevaniya-organov-dyhaniya", "title": "Заболевания органов дыхания и их профилактика" },
         { "id": "9-pervaya-pomoshch-pri-narushenii-dyhaniya", "title": "Оказание первой помощи при поражении органов дыхания", "lab": "практическая" }
       ]
+    },
+    {
+      "id": "pishchevarenie",
+      "title": "Питание и пищеварение",
+      "hours": 6,
+      "lessons": [
+        { "id": "9-pitatelnye-veshchestva", "title": "Питательные вещества и пищевые продукты. Питание и его значение" }
+      ]
     }
   ]
 }

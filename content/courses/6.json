@@ -95,7 +95,8 @@
         { "id": "6-mineralnoe-pitanie", "title": "Минеральное питание растений. Удобрения" },
         { "id": "6-fotosintez", "title": "Фотосинтез", "lab": "практическая" },
         { "id": "6-rol-fotosinteza", "title": "Роль фотосинтеза в природе и жизни человека" },
-        { "id": "6-dyhanie-kornya", "title": "Дыхание корня", "lab": true }
+        { "id": "6-dyhanie-kornya", "title": "Дыхание корня", "lab": true },
+        { "id": "6-dyhanie-lista-i-steblya", "title": "Лист и стебель как органы дыхания" }
       ]
     }
   ]
