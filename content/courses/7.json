@@ -94,7 +94,8 @@
       "hours": 3,
       "lessons": [
         { "id": "7-ekologicheskie-faktory", "title": "Растения и среда обитания. Экологические факторы" },
-        { "id": "7-rastitelnye-soobshchestva", "title": "Растительные сообщества" }
+        { "id": "7-rastitelnye-soobshchestva", "title": "Растительные сообщества" },
+        { "id": "7-struktura-rastitelnogo-soobshchestva", "title": "Структура растительного сообщества" }
       ]
     }
   ]
