@@ -97,6 +97,14 @@
         { "id": "7-rastitelnye-soobshchestva", "title": "Растительные сообщества" },
         { "id": "7-struktura-rastitelnogo-soobshchestva", "title": "Структура растительного сообщества" }
       ]
+    },
+    {
+      "id": "rasteniya-i-chelovek",
+      "title": "Растения и человек",
+      "hours": 3,
+      "lessons": [
+        { "id": "7-proishozhdenie-kulturnyh-rasteniy", "title": "Культурные растения и их происхождение. Культурные растения сельскохозяйственных угодий" }
+      ]
     }
   ]
 }

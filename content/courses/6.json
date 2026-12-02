@@ -92,7 +92,8 @@
       "hours": 14,
       "lessons": [
         { "id": "6-obmen-veshchestv", "title": "Обмен веществ у растений" },
-        { "id": "6-mineralnoe-pitanie", "title": "Минеральное питание растений. Удобрения" }
+        { "id": "6-mineralnoe-pitanie", "title": "Минеральное питание растений. Удобрения" },
+        { "id": "6-fotosintez", "title": "Фотосинтез", "lab": "практическая" }
       ]
     }
   ]
