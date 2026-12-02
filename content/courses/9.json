@@ -77,7 +77,8 @@
       "hours": 4,
       "lessons": [
         { "id": "9-organy-dyhaniya", "title": "Дыхание и его значение. Органы дыхания" },
-        { "id": "9-mehanizmy-dyhaniya", "title": "Механизмы дыхания. Регуляция дыхания", "lab": "практическая" }
+        { "id": "9-mehanizmy-dyhaniya", "title": "Механизмы дыхания. Регуляция дыхания", "lab": "практическая" },
+        { "id": "9-zabolevaniya-organov-dyhaniya", "title": "Заболевания органов дыхания и их профилактика" }
       ]
     }
   ]
