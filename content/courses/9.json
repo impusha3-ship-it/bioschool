@@ -44,7 +44,8 @@
       "lessons": [
         { "id": "9-kosti-sostav-stroenie", "title": "Кости, их химический состав, строение. Типы костей", "lab": "практическая" },
         { "id": "9-skelet-cheloveka", "title": "Скелет человека, строение его отделов и функции", "lab": "практическая" },
-        { "id": "9-myshechnaya-sistema", "title": "Мышечная система человека", "lab": "практическая" }
+        { "id": "9-myshechnaya-sistema", "title": "Мышечная система человека", "lab": "практическая" },
+        { "id": "9-narusheniya-oporno-dvigatelnoy", "title": "Нарушения опорно-двигательной системы" }
       ]
     },
     {

@@ -62,13 +62,13 @@ const МИНИМУМ_ТРЕНАЖЁР = 4;
 */
 const НАСТОЯЩИХ_ВСЕГО = 456;
 
-test('у каждого урока курса есть схема, игра и домашка', async () => {
+test('у каждого урока курса есть иллюстрация, игра и домашка', async () => {
   for (const id of await заданныеУроки()) {
     const lesson = await readJson('content', 'lessons', `${id}.json`);
 
     assert.ok(
-      lesson.summary.blocks.some((b) => b.type === 'figure'),
-      `${id}: нет схемы`,
+      lesson.summary.blocks.some((b) => b.type === 'figure' || b.type === 'photo'),
+      `${id}: нет иллюстрации`,
     );
     assert.ok(lesson.game, `${id}: нет игры`);
     assert.ok(lesson.homework?.questions?.length, `${id}: нет вопросов домашки`);

@@ -87,6 +87,14 @@
         { "id": "7-evolyutsiya-rasteniy", "title": "Эволюционное развитие растительного мира на Земле" },
         { "id": "7-etapy-razvitiya-rasteniy", "title": "Этапы развития наземных растений основных систематических групп" }
       ]
+    },
+    {
+      "id": "rasteniya-v-soobshchestvah",
+      "title": "Растения в природных сообществах",
+      "hours": 3,
+      "lessons": [
+        { "id": "7-ekologicheskie-faktory", "title": "Растения и среда обитания. Экологические факторы" }
+      ]
     }
   ]
 }

@@ -120,6 +120,12 @@ export function renderBlock(
   if (block.type === 'figure') {
     return renderFigure(block, e);
   }
+  if (block.type === 'photo' && /^[a-z0-9-]+[.]jpg$/.test(block.src)) {
+    return e('figure', { class: 'figure' }, [
+      e('img', { class: 'figure__photo', src: './img/bio/' + block.src, alt: block.alt, loading: 'lazy' }),
+      block.caption ? e('figcaption', { class: 'figure__caption' }, block.caption) : null,
+    ]);
+  }
   if (block.type === 'lab') {
     return renderLab(block, e, doc, lesson, inventar);
   }

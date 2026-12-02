@@ -181,7 +181,7 @@ test('пометка о лабораторной в курсе совпадае�
   лицензии, а лицензия требует указания авторства. Нет записи — нельзя
   показывать.
 */
-test('фотографии заданий существуют, подписаны и с указанным автором', async () => {
+test('фотографии уроков и заданий существуют, подписаны и с указанным автором', async () => {
   const dir = join(ROOT, 'content', 'lessons');
   const права = await readJson('content', 'foto-prava.json');
   const поФайлу = new Map(права.фотографии.map((ф) => [ф.файл, ф]));
@@ -189,7 +189,15 @@ test('фотографии заданий существуют, подписан
 
   for (const file of (await readdir(dir)).filter((f) => f.endsWith('.json'))) {
     const lesson = await readJson('content', 'lessons', file);
-    const вопросы = [...(lesson.vpr ?? []), ...(lesson.homework?.questions ?? [])];
+    const фотоКонспекта = lesson.summary.blocks.filter((block) => block.type === 'photo');
+    for (const block of фотоКонспекта) {
+      assert.match(block.src, /^[a-z0-9-]+[.]jpg$/, file + ': имя фотографии в конспекте');
+    }
+    const вопросы = [
+      { id: 'конспект', figures: фотоКонспекта },
+      ...(lesson.vpr ?? []),
+      ...(lesson.homework?.questions ?? []),
+    ];
 
     for (const q of вопросы) {
       for (const рисунок of q.figures ?? []) {
