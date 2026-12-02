@@ -30,7 +30,8 @@
         { "id": "8-parazity-ploskie-chervi", "title": "Паразитические плоские черви", "lab": true },
         { "id": "8-kruglye-chervi", "title": "Круглые черви" },
         { "id": "8-kolchatye-chervi", "title": "Кольчатые черви", "lab": true },
-        { "id": "8-obshchaya-harakteristika-chlenistonogih", "title": "Общая характеристика членистоногих" }
+        { "id": "8-obshchaya-harakteristika-chlenistonogih", "title": "Общая характеристика членистоногих" },
+        { "id": "8-rakoobraznye", "title": "Ракообразные. Особенности строения и жизнедеятельности" }
       ]
     }
   ]

@@ -85,6 +85,14 @@
         },
         { "id": "6-rasprostranenie-plodov-i-semyan", "title": "Распространение плодов и семян в природе" }
       ]
+    },
+    {
+      "id": "zhiznedeyatelnost-rasteniy",
+      "title": "Жизнедеятельность растительного организма",
+      "hours": 14,
+      "lessons": [
+        { "id": "6-obmen-veshchestv", "title": "Обмен веществ у растений" }
+      ]
     }
   ]
 }
