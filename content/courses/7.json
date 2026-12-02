@@ -104,7 +104,8 @@
       "hours": 3,
       "lessons": [
         { "id": "7-proishozhdenie-kulturnyh-rasteniy", "title": "Культурные растения и их происхождение. Культурные растения сельскохозяйственных угодий" },
-        { "id": "7-rasteniya-goroda", "title": "Растения города. Декоративное цветоводство" }
+        { "id": "7-rasteniya-goroda", "title": "Растения города. Декоративное цветоводство" },
+        { "id": "7-ohrana-rastitelnogo-mira", "title": "Охрана растительного мира" }
       ]
     }
   ]
