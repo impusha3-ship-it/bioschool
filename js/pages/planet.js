@@ -1,10 +1,11 @@
 import { el } from '../ui/dom.js';
+import { createPlanetDevelopment } from '../ui/planet-development.js';
 import { createPlanetMap } from '../ui/planet-map.js';
 import { DEFAULT_DIFFICULTY, DEFAULT_SCENARIO, DIFFICULTIES, SCENARIOS } from '../models/planet-scenarios.js';
 import { createPlanetRecords } from '../models/planet-records.js';
 import {
   SECTORS, newGame, begin, capture, capacity, recharge, rechargeAmount,
-  moveInfo, neighborsOf, upgradeOptions, buyUpgrade, guardedSector, turnLimit, outcome, score,
+  moveInfo, neighborsOf, buyUpgrade, guardedSector, turnLimit, outcome, score,
 } from '../models/planet.js';
 
 const records = createPlanetRecords();
@@ -70,11 +71,18 @@ export function renderPlanetPage() {
   const reset = el('button', { class: 'planet__reset', type: 'button' }, 'Начать заново');
   const tools = el('div', { class: 'planet__tools' }, [wait, jump]);
 
-  const development = el('h2', { tabindex: '-1' });
-  const developmentBalance = el('strong');
-  const developmentStatus = el('p', { class: 'planet__development-status', role: 'status' });
-  const showDevelopment = el('button', { class: 'planet__development-link', type: 'button' });
-  showDevelopment.addEventListener('click', () => development.focus());
+  const showDevelopment = el('button', { class: 'planet__development-link', type: 'button', 'aria-haspopup': 'dialog' });
+  const development = createPlanetDevelopment({
+    opener: showDevelopment,
+    onPurchase(branch, option) {
+      const improved = buyUpgrade(state, branch, option);
+      if (improved === state) return false;
+      state = improved;
+      update();
+      return true;
+    },
+  });
+  showDevelopment.addEventListener('click', development.open);
 
   const recordsFilter = el('select', { 'aria-label': 'Сценарий для таблицы рекордов' },
     Object.entries(SCENARIOS).map(([id, { name }]) => el('option', { value: id }, name)));
@@ -103,67 +111,6 @@ export function renderPlanetPage() {
   }
   recordsFilter.addEventListener('change', updateRecords);
   difficultyFilter.addEventListener('change', updateRecords);
-
-  const branchesPanel = el('div', { class: 'planet__branches' });
-  let upgradeCards = [];
-
-  function renderBranches(branches) {
-    const revealOnPurchase = state.scenarioId !== 'colony';
-    upgradeCards = Object.entries(branches).map(([id, branch]) => {
-      const heading = el('h3', { tabindex: '-1' }, [
-        el('span', { 'aria-hidden': 'true' }, branch.mark), branch.name,
-      ]);
-      const rank = el('span', { class: 'planet__rank' });
-      const choices = [branch.opening, ...branch.forks].map((option) => {
-        const purchase = el('button', { type: 'button' });
-        const fact = el('p', { class: 'planet__fact', hidden: revealOnPurchase, tabindex: '-1' }, option.fact);
-        const row = el('div', { class: 'planet__choice' }, [
-          el('strong', {}, option.name),
-          el('p', { class: 'planet__effect' }, 'В игре · ' + option.detail),
-          fact,
-          purchase,
-        ]);
-        purchase.addEventListener('click', () => {
-          const improved = buyUpgrade(state, id, option.id);
-          if (improved === state) return;
-          state = improved;
-          developmentStatus.textContent = 'Получено улучшение «' + option.name + '».';
-          update();
-          (revealOnPurchase ? fact : heading).focus();
-        });
-        return { purchase, row, option, fact };
-      });
-      const card = el('article', { class: 'planet__upgrade' }, [
-        el('header', {}, [heading, rank]),
-        choices[0].row,
-        el('div', { class: 'planet__forks', role: 'group', 'aria-label': 'Выбор второго уровня' }, [
-          el('p', {}, 'Уровень 2 · выбери одно'),
-          ...choices.slice(1).map(({ row }) => row),
-        ]),
-      ]);
-      return { id, rank, choices, card, revealOnPurchase };
-    });
-    branchesPanel.replaceChildren(...upgradeCards.map(({ card }) => card));
-  }
-
-  function updateDevelopment(finished) {
-    developmentBalance.textContent = state.points;
-    showDevelopment.textContent = 'Развитие · ' + state.points + ' очк. →';
-    for (const { id, rank, choices, revealOnPurchase } of upgradeCards) {
-      const options = upgradeOptions(state, id);
-      const level = choices.filter(({ option }) => state.upgrades.includes(option.id)).length;
-      rank.textContent = level + ' / 2';
-      for (const { option, purchase, row, fact } of choices) {
-        const learned = state.upgrades.includes(option.id);
-        const available = options.includes(option);
-        fact.hidden = revealOnPurchase && !learned;
-        row.dataset.level = learned ? 'learned' : available ? 'next' : 'locked';
-        purchase.disabled = Boolean(finished) || !available || state.points < option.cost;
-        purchase.textContent = learned ? 'Куплено' : level === 2 ? 'Выбран другой вариант' : 'Открыть за ' + option.cost + ' очк.';
-        purchase.setAttribute('aria-label', '«' + option.name + '» · ' + purchase.textContent);
-      }
-    }
-  }
 
   function update() {
     const scenario = SCENARIOS[state.scenarioId];
@@ -224,7 +171,8 @@ export function renderPlanetPage() {
       node.setAttribute('aria-description', 'Связи: ' + neighborsOf(id).join(', '));
     }
     drawMap(state);
-    updateDevelopment(finished);
+    showDevelopment.textContent = 'Развитие · ' + state.points + ' очк. →';
+    development.update(state, finished);
   }
 
   function finishMove(message) {
@@ -276,7 +224,6 @@ export function renderPlanetPage() {
     goal.textContent = difficultyId === 'hard' ? scenario.hard?.goal ?? scenario.goal : scenario.goal;
     defenseTitle.textContent = scenarioId === 'colony' ? 'Программа защиты' : 'Разработка вакцины';
     difficultyHint.textContent = DIFFICULTIES[difficultyId].detail;
-    development.textContent = scenarioId === 'colony' ? 'Развитие «Люмена»' : 'Развитие «Эха»';
     targetLegend.hidden = !scenario.targets.length;
     for (const { id, node } of scenarioButtons) {
       node.setAttribute('aria-pressed', String(id === scenarioId));
@@ -284,10 +231,9 @@ export function renderPlanetPage() {
     for (const { id, node } of difficultyButtons) {
       node.setAttribute('aria-pressed', String(id === difficultyId));
     }
-    developmentStatus.textContent = '';
     delete status.dataset.result;
     status.textContent = 'Выбери начальный сектор на карте. Он достанется тебе бесплатно.';
-    renderBranches(scenario.branches);
+    development.reset(scenario, scenarioId === 'colony');
     recordsFilter.value = scenarioId;
     difficultyFilter.value = difficultyId;
     updateRecords();
@@ -346,17 +292,7 @@ export function renderPlanetPage() {
       ]),
       panel,
     ]),
-    el('section', { class: 'planet__development' }, [
-      el('header', {}, [
-        el('div', {}, [
-          development,
-          el('p', {}, 'За захваты получаешь очки развития. Улучшения не тратят ходы.'),
-        ]),
-        el('p', { class: 'planet__balance' }, ['Очки развития ', developmentBalance]),
-      ]),
-      branchesPanel,
-      developmentStatus,
-    ]),
+    development.node,
     el('section', { class: 'planet__records', 'aria-labelledby': 'planet-records-title' }, [
       el('header', {}, [
         el('div', {}, [
