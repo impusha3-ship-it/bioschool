@@ -103,13 +103,23 @@ export async function renderModelsPage() {
       'Клетку можно повернуть, приблизить и разобрать по частям. Четверть вырезана, '
       + 'чтобы было видно внутрь. Размеры схематичны: уместить в один кадр ядро и рибосому '
       + 'в настоящем масштабе нельзя — ядро крупнее рибосомы в сотни раз.'),
-    el('a', { class: 'outbreak-entry', href: '#/models/outbreak' }, [
-      el('span', { class: 'outbreak-entry__sign', 'aria-hidden': 'true' }, '✳'),
-      el('span', {}, [
-        el('strong', {}, 'Цепная реакция'),
-        el('span', {}, 'Игра о путях передачи вирусов'),
+    el('div', { class: 'models__games' }, [
+      el('a', { class: 'outbreak-entry', href: '#/models/outbreak' }, [
+        el('span', { class: 'outbreak-entry__sign', 'aria-hidden': 'true' }, '✳'),
+        el('span', {}, [
+          el('strong', {}, 'Цепная реакция'),
+          el('span', {}, 'Игра о путях передачи вирусов'),
+        ]),
+        el('span', { class: 'outbreak-entry__arrow', 'aria-hidden': 'true' }, '→'),
       ]),
-      el('span', { class: 'outbreak-entry__arrow', 'aria-hidden': 'true' }, '→'),
+      el('a', { class: 'outbreak-entry planet-entry', href: '#/models/planet' }, [
+        el('span', { class: 'outbreak-entry__sign', 'aria-hidden': 'true' }, '◈'),
+        el('span', {}, [
+          el('strong', {}, 'Эхо Земли'),
+          el('span', {}, 'Стратегия за вымышленную болезнь'),
+        ]),
+        el('span', { class: 'outbreak-entry__arrow', 'aria-hidden': 'true' }, '→'),
+      ]),
     ]),
   ]);
 

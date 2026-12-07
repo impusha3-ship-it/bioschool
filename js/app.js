@@ -28,6 +28,7 @@ const PAGES = {
   tablo: renderTabloPage,
   models: renderModelsPage,
   outbreak: async () => (await import('./pages/outbreak.js')).renderOutbreakPage(),
+  planet: async () => (await import('./pages/planet.js')).renderPlanetPage(),
   sources: renderSourcesPage,
   notfound: renderNotFoundPage,
 };
