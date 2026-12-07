@@ -38,10 +38,12 @@ export function createPlanetMap(canvas) {
     for (const [x, y] of rest) terrain.lineTo(x * WIDTH / 100, y * HEIGHT / 100);
     terrain.closePath();
   }
-  return ({ occupied }) => {
-    ctx.fillStyle = '#141226';
+  return ({ occupied, scenarioId }) => {
+    const colony = scenarioId === 'colony';
+    const accent = colony ? '#9becb1' : '#ffc48b';
+    ctx.fillStyle = colony ? '#101f24' : '#141226';
     ctx.fillRect(0, 0, WIDTH, HEIGHT);
-    ctx.strokeStyle = '#302945';
+    ctx.strokeStyle = colony ? '#294448' : '#302945';
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = 25; x < WIDTH; x += 50) {
@@ -54,16 +56,16 @@ export function createPlanetMap(canvas) {
     }
     ctx.stroke();
 
-    ctx.fillStyle = '#352e51';
-    ctx.strokeStyle = '#62547d';
+    ctx.fillStyle = colony ? '#284b4b' : '#352e51';
+    ctx.strokeStyle = colony ? '#638580' : '#62547d';
     ctx.fill(terrain);
     ctx.stroke(terrain);
 
     for (const id of occupied) {
       const [x, y] = positions.get(id);
       const glow = ctx.createRadialGradient(x, y, 0, x, y, 95);
-      glow.addColorStop(0, '#ffb87985');
-      glow.addColorStop(1, '#ffb87900');
+      glow.addColorStop(0, accent + '85');
+      glow.addColorStop(1, accent + '00');
       ctx.fillStyle = glow;
       ctx.fillRect(x - 95, y - 95, 190, 190);
     }
@@ -76,7 +78,7 @@ export function createPlanetMap(canvas) {
       ctx.beginPath();
       ctx.moveTo(ax, ay);
       ctx.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 + arc, bx, by);
-      ctx.strokeStyle = open ? '#ffc48b' : '#9a88b7';
+      ctx.strokeStyle = open ? accent : colony ? '#8bb8ab' : '#9a88b7';
       ctx.lineWidth = open ? 2 : 1.3;
       ctx.setLineDash(open ? [] : [5, 7]);
       ctx.stroke();

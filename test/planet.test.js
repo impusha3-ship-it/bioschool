@@ -2,8 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRoute } from '../js/router.js';
 import {
-  SECTORS, TURN_LIMIT, newGame, begin, moveInfo, capture, recharge, outcome, buyUpgrade, score,
+  SECTORS, newGame, begin, moveInfo, capture, recharge, outcome, buyUpgrade, upgradeOptions, score,
 } from '../js/models/planet.js';
+import { SCENARIOS } from '../js/models/planet-scenarios.js';
 
 test('обе игры открываются по своим адресам', () => {
   assert.equal(parseRoute('#/models/planet').name, 'planet');
@@ -42,7 +43,7 @@ test('последний ход может принести победу, а н�
   let state = begin(newGame(), 'A');
   const actions = ['B', 'E', 'C', 'F', null, 'G', 'H', null, 'I', 'J', null, 'D'];
   for (const target of actions) state = target ? capture(state, target) : recharge(state);
-  assert.equal(state.turn, TURN_LIMIT);
+  assert.equal(state.turn, SCENARIOS.world.turnLimit);
   assert.equal(state.occupied.length, SECTORS.length);
   assert.equal(outcome(state), 'win');
   assert.equal(score(state), 1010);
@@ -50,7 +51,7 @@ test('последний ход может принести победу, а н�
   assert.equal(buyUpgrade(state, 'charge'), state);
 
   state = begin(newGame(), 'A');
-  for (let i = 0; i < TURN_LIMIT; i++) state = recharge(state);
+  for (let i = 0; i < SCENARIOS.world.turnLimit; i++) state = recharge(state);
   assert.equal(outcome(state), 'loss');
   assert.equal(capture(state, 'B'), state);
 });
@@ -60,7 +61,7 @@ test('очки развития покупают улучшение, не рас
   assert.equal(buyUpgrade(started, 'charge'), started);
   const earned = capture(started, 'B');
   const developed = buyUpgrade(earned, 'charge');
-  assert.equal(developed.upgrades.charge, 1);
+  assert.deepEqual(developed.upgrades, ['reserve']);
   assert.equal(developed.points, 0);
   assert.equal(developed.turn, earned.turn);
   assert.equal(score(developed), score(earned));
@@ -77,7 +78,7 @@ test('резонанс снижает цену сектора, связанно�
   assert.equal(moveInfo(state, 'C').cost, 2);
 });
 
-test('ветка рывка убирает надбавку и даёт дополнительный рывок на втором уровне', () => {
+test('выбор второго уровня исключает соседнее улучшение той же ветки', () => {
   let state = begin(newGame(), 'A');
   for (const id of ['B', 'E', 'C', 'F', 'G']) state = capture(recharge(state), id);
   assert.equal(state.points, 6);
@@ -85,8 +86,42 @@ test('ветка рывка убирает надбавку и даёт допо
   assert.equal(moveInfo(state, 'H', true).cost, 2);
   state = capture(state, 'H', true);
   assert.equal(state.jumps, 0);
-  state = buyUpgrade(state, 'jump');
-  assert.equal(state.upgrades.jump, 2);
+  assert.deepEqual(upgradeOptions(state, 'jump').map(({ id }) => id), ['two-jumps', 'charged-jump']);
+  const second = buyUpgrade(state, 'jump', 'two-jumps');
+  assert.equal(second.jumps, 2);
+  assert.equal(buyUpgrade(second, 'jump', 'charged-jump'), second);
+  const alternative = buyUpgrade(state, 'jump', 'charged-jump');
+  assert.equal(alternative.jumps, 1);
+  assert.equal(upgradeOptions(alternative, 'jump').length, 0);
+});
+
+test('в сценарии маяков достаточно трёх отмеченных секторов', () => {
+  let state = begin(newGame('beacons'), 'C');
+  state = capture(state, 'D');
+  state = capture(state, 'J');
+  assert.equal(outcome(state), null);
+  state = recharge(state);
+  state = capture(recharge(state), 'H', true);
+  assert.equal(outcome(state), 'win');
+  assert.equal(state.occupied.length, 4);
+});
+
+test('у «Люмена» отдельная цель и ветки, а переход открывается улучшением', () => {
+  let state = begin(newGame('colony'), 'B');
+  assert.equal(state.jumps, 0);
+  assert.equal(upgradeOptions(state, 'jump')[0].name, 'Портал');
+  state = capture(state, 'E');
+  assert.equal(buyUpgrade(state, 'jump', 'short-jump'), state);
+  state = buyUpgrade(state, 'jump', 'portal');
   assert.equal(state.jumps, 1);
-  assert.equal(buyUpgrade(state, 'jump'), state);
+  for (const id of ['C', 'F', 'G', 'H', 'I']) state = capture(recharge(state), id);
+  assert.equal(outcome(state), 'loss');
+
+  state = begin(newGame('colony'), 'B');
+  for (const id of ['E', 'C', 'F', 'G', 'H', 'I']) {
+    if (!moveInfo(state, id).available) state = recharge(state);
+    state = capture(state, id);
+  }
+  assert.equal(state.occupied.length, 7);
+  assert.equal(outcome(state), 'win');
 });

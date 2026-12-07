@@ -1,14 +1,31 @@
 import { el } from '../ui/dom.js';
 import { createPlanetMap } from '../ui/planet-map.js';
+import { DEFAULT_SCENARIO, SCENARIOS } from '../models/planet-scenarios.js';
+import { createPlanetRecords } from '../models/planet-records.js';
 import {
-  SECTORS, TURN_LIMIT, MAX_CHARGE, UPGRADES, newGame, begin, capture, recharge, rechargeAmount,
-  moveInfo, neighborsOf, nextUpgrade, buyUpgrade, outcome, score,
+  SECTORS, newGame, begin, capture, capacity, recharge, rechargeAmount,
+  moveInfo, neighborsOf, upgradeOptions, buyUpgrade, outcome, score,
 } from '../models/planet.js';
 
+const records = createPlanetRecords();
+
 export function renderPlanetPage() {
-  let state = newGame();
+  let state;
   let selected = 'A';
   let jumping = false;
+  const page = el('section', { class: 'planet' });
+  const goal = el('p');
+  const targetLegend = el('span', { 'data-target': 'true' }, 'Цель');
+  const scenarioButtons = Object.entries(SCENARIOS).map(([id, scenario]) => {
+    const node = el('button', { type: 'button', class: 'planet__scenario' }, [
+      el('strong', {}, scenario.name),
+      el('span', {}, scenario.agent),
+    ]);
+    node.addEventListener('click', () => {
+      if (state.scenarioId !== id) startScenario(id);
+    });
+    return { id, node };
+  });
 
   const canvas = el('canvas', { 'aria-hidden': 'true' });
   const drawMap = createPlanetMap(canvas);
@@ -28,77 +45,119 @@ export function renderPlanetPage() {
   const charge = el('strong');
   const scoreTotal = el('strong');
   const coverage = el('progress', { max: SECTORS.length, 'aria-label': 'Захвачено секторов Земли' });
+  const targetProgress = el('p', { class: 'planet__target-progress' });
   const sectorTitle = el('h2');
   const connections = el('p', { class: 'planet__connections' });
   const cost = el('p', { class: 'planet__cost' });
-  const status = el('p', { class: 'planet__status', role: 'status' },
-    'Выбери начальный сектор на карте. Он достанется тебе бесплатно.');
+  const status = el('p', { class: 'planet__status', role: 'status' });
   const take = el('button', { class: 'planet__primary', type: 'button' });
   const wait = el('button', { class: 'planet__tool', type: 'button' });
   const jump = el('button', { class: 'planet__tool', type: 'button' }, 'Рывок');
   const reset = el('button', { class: 'planet__reset', type: 'button' }, 'Начать заново');
   const tools = el('div', { class: 'planet__tools' }, [wait, jump]);
 
-  const development = el('h2', { tabindex: '-1' }, 'Развитие «Эха»');
+  const development = el('h2', { tabindex: '-1' });
   const developmentBalance = el('strong');
   const developmentStatus = el('p', { class: 'planet__development-status', role: 'status' });
   const showDevelopment = el('button', { class: 'planet__development-link', type: 'button' });
   showDevelopment.addEventListener('click', () => development.focus());
 
-  const upgradeCards = Object.entries(UPGRADES).map(([id, branch]) => {
-    const heading = el('h3', { tabindex: '-1' }, [
-      el('span', { 'aria-hidden': 'true' }, branch.mark), branch.name,
-    ]);
-    const rank = el('span', { class: 'planet__rank' });
-    const purchase = el('button', { type: 'button' });
-    purchase.addEventListener('click', () => {
-      const next = nextUpgrade(state, id);
-      const improved = buyUpgrade(state, id);
-      if (improved === state) return;
-      state = improved;
-      developmentStatus.textContent = 'Получено улучшение «' + next.name + '».';
-      update();
-      if (purchase.disabled) heading.focus();
+  const recordsFilter = el('select', { 'aria-label': 'Сценарий для таблицы рекордов' },
+    Object.entries(SCENARIOS).map(([id, { name }]) => el('option', { value: id }, name)));
+  const recordsHeading = el('h2', { id: 'planet-records-title', tabindex: '-1' }, 'Личные рекорды');
+  const showRecords = el('button', { class: 'planet__reset', type: 'button' }, 'Рекорды');
+  showRecords.addEventListener('click', () => recordsHeading.focus());
+  const recordsBody = el('tbody');
+  const recordsTable = el('table', {}, [
+    el('thead', {}, el('tr', {}, ['Место', 'Очки', 'Ходы', 'Секторы']
+      .map((label) => el('th', { scope: 'col' }, label)))),
+    recordsBody,
+  ]);
+  const emptyRecords = el('p', { class: 'planet__records-empty' },
+    'Здесь появятся лучшие результаты после первой победы.');
+
+  function updateRecords() {
+    const entries = records.get(recordsFilter.value);
+    recordsTable.hidden = entries.length === 0;
+    emptyRecords.hidden = entries.length > 0;
+    recordsBody.replaceChildren(...entries.map((entry, index) => el('tr', {}, [
+      el('th', { scope: 'row' }, String(index + 1)),
+      ...[entry.score, entry.turns, entry.sectors].map((value) => el('td', {}, String(value))),
+    ])));
+  }
+  recordsFilter.addEventListener('change', updateRecords);
+
+  const branchesPanel = el('div', { class: 'planet__branches' });
+  let upgradeCards = [];
+
+  function renderBranches(branches) {
+    upgradeCards = Object.entries(branches).map(([id, branch]) => {
+      const heading = el('h3', { tabindex: '-1' }, [
+        el('span', { 'aria-hidden': 'true' }, branch.mark), branch.name,
+      ]);
+      const rank = el('span', { class: 'planet__rank' });
+      const choices = [branch.opening, ...branch.forks].map((option) => {
+        const purchase = el('button', { type: 'button' });
+        const row = el('div', { class: 'planet__choice' }, [
+          el('strong', {}, option.name),
+          el('p', {}, option.detail),
+          purchase,
+        ]);
+        purchase.addEventListener('click', () => {
+          const improved = buyUpgrade(state, id, option.id);
+          if (improved === state) return;
+          state = improved;
+          developmentStatus.textContent = 'Получено улучшение «' + option.name + '».';
+          update();
+          heading.focus();
+        });
+        return { purchase, row, option };
+      });
+      const card = el('article', { class: 'planet__upgrade' }, [
+        el('header', {}, [heading, rank]),
+        choices[0].row,
+        el('div', { class: 'planet__forks', role: 'group', 'aria-label': 'Выбор второго уровня' }, [
+          el('p', {}, 'Уровень 2 · выбери одно'),
+          ...choices.slice(1).map(({ row }) => row),
+        ]),
+      ]);
+      return { id, rank, choices, card };
     });
-    const levels = branch.levels.map((level) => el('li', {}, [
-      el('strong', {}, level.name),
-      el('p', {}, level.detail),
-    ]));
-    const card = el('article', { class: 'planet__upgrade' }, [
-      el('header', {}, [heading, rank]),
-      el('ol', {}, levels),
-      purchase,
-    ]);
-    return { id, branch, rank, purchase, levels, card };
-  });
+    branchesPanel.replaceChildren(...upgradeCards.map(({ card }) => card));
+  }
 
   function updateDevelopment(finished) {
     developmentBalance.textContent = state.points;
     showDevelopment.textContent = 'Развитие · ' + state.points + ' очк. →';
-    for (const { id, branch, rank, purchase, levels } of upgradeCards) {
-      const current = state.upgrades[id];
-      const next = nextUpgrade(state, id);
-      rank.textContent = current + ' / ' + branch.levels.length;
-      purchase.disabled = Boolean(finished) || !next || state.points < next.cost;
-      purchase.textContent = next ? 'Открыть за ' + next.cost + ' очк.' : 'Ветка изучена';
-      if (next) purchase.setAttribute('aria-label', 'Открыть «' + next.name + '» за ' + next.cost + ' очк.');
-      else purchase.removeAttribute('aria-label');
-      levels.forEach((level, index) => {
-        level.dataset.level = index < current ? 'learned' : index === current ? 'next' : 'locked';
-      });
+    for (const { id, rank, choices } of upgradeCards) {
+      const options = upgradeOptions(state, id);
+      const level = choices.filter(({ option }) => state.upgrades.includes(option.id)).length;
+      rank.textContent = level + ' / 2';
+      for (const { option, purchase, row } of choices) {
+        const learned = state.upgrades.includes(option.id);
+        const available = options.includes(option);
+        row.dataset.level = learned ? 'learned' : available ? 'next' : 'locked';
+        purchase.disabled = Boolean(finished) || !available || state.points < option.cost;
+        purchase.textContent = learned ? 'Куплено' : level === 2 ? 'Выбран другой вариант' : 'Открыть за ' + option.cost + ' очк.';
+        purchase.setAttribute('aria-label', '«' + option.name + '» · ' + purchase.textContent);
+      }
     }
   }
 
   function update() {
+    const scenario = SCENARIOS[state.scenarioId];
     const started = state.occupied.length > 0;
     const finished = outcome(state);
     const move = moveInfo(state, selected, jumping);
     const activeSector = SECTORS.find(({ id }) => id === selected);
     occupiedTotal.textContent = state.occupied.length + ' / ' + SECTORS.length;
-    turns.textContent = String(TURN_LIMIT - state.turn);
-    charge.textContent = state.charge + ' / ' + MAX_CHARGE;
+    turns.textContent = String(scenario.turnLimit - state.turn);
+    charge.textContent = state.charge + ' / ' + capacity(state);
     scoreTotal.textContent = score(state);
     coverage.value = state.occupied.length;
+    const reached = scenario.targets.filter((id) => state.occupied.includes(id)).length;
+    targetProgress.hidden = scenario.targets.length === 0;
+    targetProgress.textContent = 'Целевые секторы · ' + reached + ' / ' + scenario.targets.length;
     sectorTitle.textContent = 'Сектор ' + selected;
     connections.textContent = 'Связи · ' + neighborsOf(selected).join(', ');
     const price = move.cost === undefined ? '' : 'Цена · ' + move.cost + ' ⟡';
@@ -113,14 +172,17 @@ export function renderPlanetPage() {
     const gain = rechargeAmount(state);
     wait.textContent = gain ? 'Накопить +' + gain : 'Пропустить ход';
     jump.disabled = state.jumps === 0 || Boolean(finished);
-    jump.textContent = state.jumps === 0 ? 'Рывок потрачен' : state.jumps === 1 ? 'Рывок' : 'Рывок ×' + state.jumps;
+    jump.textContent = state.jumps === 0 ? 'Рывков нет' : state.jumps === 1 ? 'Рывок' : 'Рывок ×' + state.jumps;
     jump.setAttribute('aria-pressed', String(jumping));
     for (const { id, node } of sectorButtons) {
       const claimed = state.occupied.includes(id);
       const available = moveInfo(state, id, jumping).available;
+      const target = scenario.targets.includes(id);
       node.dataset.status = claimed ? 'occupied' : available ? 'available' : 'neutral';
+      node.dataset.target = String(target);
       node.setAttribute('aria-pressed', String(id === selected));
-      node.setAttribute('aria-label', 'Сектор ' + id + (claimed ? ', захвачен' : available ? ', доступен' : ''));
+      const stateLabel = claimed ? ', захвачен' : available ? ', доступен' : '';
+      node.setAttribute('aria-label', 'Сектор ' + id + stateLabel + (target ? ', цель' : ''));
       node.setAttribute('aria-description', 'Связи: ' + neighborsOf(id).join(', '));
     }
     drawMap(state);
@@ -129,9 +191,15 @@ export function renderPlanetPage() {
 
   function finishMove(message) {
     const result = outcome(state);
-    status.textContent = result === 'win' ? 'Победа! «Эхо» захватило все секторы Земли. Итоговый счёт ' + score(state) + '.'
-      : result === 'loss' ? 'Ходы закончились. Захвачено ' + state.occupied.length + ' из ' + SECTORS.length + ' секторов.'
-        : message;
+    if (result === 'win') {
+      const saved = records.add(state);
+      recordsFilter.value = state.scenarioId;
+      updateRecords();
+      status.textContent = 'Победа! Итоговый счёт ' + score(state) + '.' + (saved ? ' Результат в таблице рекордов.' : '');
+    } else {
+      status.textContent = result === 'loss'
+        ? 'Ходы закончились. Захвачено ' + state.occupied.length + ' из ' + SECTORS.length + ' секторов.' : message;
+    }
     update();
     if (result) reset.focus();
   }
@@ -155,13 +223,28 @@ export function renderPlanetPage() {
       : 'Рывок отменён. Он всё ещё доступен.';
     update();
   });
-  reset.addEventListener('click', () => {
-    state = newGame();
+  function startScenario(scenarioId) {
+    const scenario = SCENARIOS[scenarioId];
+    state = newGame(scenarioId);
     selected = 'A';
     jumping = false;
+    page.dataset.scenario = scenarioId;
+    goal.textContent = scenario.goal;
+    development.textContent = scenarioId === 'colony' ? 'Развитие «Люмена»' : 'Развитие «Эха»';
+    targetLegend.hidden = !scenario.targets.length;
+    for (const { id, node } of scenarioButtons) {
+      node.setAttribute('aria-pressed', String(id === scenarioId));
+    }
     developmentStatus.textContent = '';
-    status.textContent = 'Новая партия. Выбери начальный сектор.';
+    status.textContent = 'Выбери начальный сектор на карте. Он достанется тебе бесплатно.';
+    renderBranches(scenario.branches);
+    recordsFilter.value = scenarioId;
+    updateRecords();
     update();
+  }
+
+  reset.addEventListener('click', () => {
+    startScenario(state.scenarioId);
     sectorButtons[0].node.focus();
   });
 
@@ -172,22 +255,24 @@ export function renderPlanetPage() {
       el('div', {}, [el('dt', {}, 'Заряд'), el('dd', {}, charge)]),
     ]),
     coverage,
+    targetProgress,
     el('div', { class: 'planet__selection' }, [sectorTitle, connections, cost, take, tools]),
     status,
     showDevelopment,
-    reset,
+    el('div', { class: 'planet__tools' }, [showRecords, reset]),
   ]);
-  update();
 
-  return el('section', { class: 'planet' }, [
+  page.append(
     el('a', { class: 'planet__back', href: '#/models' }, '← Модели'),
     el('header', { class: 'planet__header' }, [
       el('div', {}, [
         el('h1', {}, 'Эхо Земли'),
-        el('p', {}, 'Ты управляешь фантастической болезнью «Эхо». Захвати все секторы Земли за ' + TURN_LIMIT + ' ходов.'),
+        goal,
       ]),
       el('div', { class: 'planet__score' }, [el('span', {}, 'Счёт партии'), scoreTotal]),
     ]),
+    el('div', { class: 'planet__scenarios', role: 'group', 'aria-label': 'Сценарий игры' },
+      scenarioButtons.map(({ node }) => node)),
     el('div', { class: 'planet__board' }, [
       el('div', { class: 'planet__map' }, [
         el('div', { class: 'planet__plot', role: 'group', 'aria-label': 'Секторы Земли' },
@@ -196,6 +281,7 @@ export function renderPlanetPage() {
           el('span', { 'data-status': 'occupied' }, 'Захвачен'),
           el('span', { 'data-status': 'available' }, 'Доступен'),
           el('span', { 'data-status': 'neutral' }, 'Свободен'),
+          targetLegend,
         ]),
       ]),
       panel,
@@ -208,15 +294,28 @@ export function renderPlanetPage() {
         ]),
         el('p', { class: 'planet__balance' }, ['Очки развития ', developmentBalance]),
       ]),
-      el('div', { class: 'planet__branches' }, upgradeCards.map(({ card }) => card)),
+      branchesPanel,
       developmentStatus,
+    ]),
+    el('section', { class: 'planet__records', 'aria-labelledby': 'planet-records-title' }, [
+      el('header', {}, [
+        el('div', {}, [
+          recordsHeading,
+          el('p', {}, 'Пять лучших побед в этом браузере для каждого сценария.'),
+        ]),
+        recordsFilter,
+      ]),
+      recordsTable,
+      emptyRecords,
     ]),
     el('details', { class: 'planet__rules' }, [
       el('summary', {}, 'Правила игры'),
       el('p', {}, 'Начальный сектор бесплатный. Дальше можно захватить сектор, соединённый с уже захваченным. Захват стоит от 1 до 3 зарядов и сразу возвращает 1 заряд.'),
       el('p', {}, 'В начале накопление даёт до 2 зарядов за ход. Рывок позволяет занять любой свободный сектор за его обычную цену плюс 1 заряд. Улучшения меняют эти правила.'),
       el('p', {}, 'Каждый захваченный сектор приносит 100 очков счёта. За победу добавляется 50 за каждый оставшийся ход и 10 за каждый оставшийся заряд.'),
-      el('p', {}, 'Секторы, связи и заряд — условные правила фантастической игры.'),
+      el('p', {}, 'Вирус «Эхо» и бактерия «Люмен» — вымышленные персонажи. Секторы, связи и заряд — условные правила игры.'),
     ]),
-  ]);
+  );
+  startScenario(DEFAULT_SCENARIO);
+  return page;
 }

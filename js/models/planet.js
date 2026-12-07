@@ -1,5 +1,6 @@
-export const TURN_LIMIT = 12;
-export const MAX_CHARGE = 6;
+import { DEFAULT_SCENARIO, SCENARIOS } from './planet-scenarios.js';
+
+const BASE_CAPACITY = 6;
 
 export const SECTORS = [
   { id: 'A', x: 14, y: 24, cost: 2 },
@@ -19,47 +20,24 @@ export const LINKS = [
   ['D', 'J'], ['E', 'F'], ['E', 'G'], ['G', 'H'], ['G', 'I'], ['H', 'I'], ['I', 'J'],
 ];
 
-export const UPGRADES = {
-  resonance: {
-    name: 'Резонанс',
-    mark: '◇',
-    levels: [
-      { cost: 2, name: 'Двойная дуга', detail: 'Захват на 1 заряд дешевле, если сектор связан с двумя твоими секторами.' },
-      { cost: 4, name: 'Широкая дуга', detail: 'Скидка действует на любой захват по связи.' },
-    ],
-  },
-  charge: {
-    name: 'Накопление',
-    mark: '✦',
-    levels: [
-      { cost: 2, name: 'Запас', detail: 'За ход зарядки получаешь до 3 зарядов.' },
-      { cost: 4, name: 'Импульс', detail: 'За ход зарядки получаешь до 4 зарядов.' },
-    ],
-  },
-  jump: {
-    name: 'Рывок',
-    mark: '↗',
-    levels: [
-      { cost: 2, name: 'Короткий путь', detail: 'Рывок больше не требует дополнительного заряда.' },
-      { cost: 4, name: 'Второй рывок', detail: 'Получаешь ещё один рывок, даже если первый уже использован.' },
-    ],
-  },
-};
-
-export function newGame() {
+export function newGame(scenarioId = DEFAULT_SCENARIO) {
+  const { charge, jumps } = SCENARIOS[scenarioId];
   return {
+    scenarioId,
     occupied: [],
     turn: 0,
-    charge: 3,
-    jumps: 1,
+    charge,
+    jumps,
     points: 0,
-    upgrades: { resonance: 0, charge: 0, jump: 0 },
+    upgrades: [],
+    effects: {},
   };
 }
 
 export function outcome(state) {
-  if (state.occupied.length === SECTORS.length) return 'win';
-  return state.turn >= TURN_LIMIT ? 'loss' : null;
+  const { minimum, targets, turnLimit } = SCENARIOS[state.scenarioId];
+  if (state.occupied.length >= minimum && targets.every((id) => state.occupied.includes(id))) return 'win';
+  return state.turn >= turnLimit ? 'loss' : null;
 }
 
 export function begin(state, id) {
@@ -81,32 +59,39 @@ export function moveInfo(state, id, jump = false) {
   if (!jump && !links) {
     return { available: false, reason: 'Пока нет связи с захваченными секторами.' };
   }
-  const discount = !jump && (
-    state.upgrades.resonance === 2 || (state.upgrades.resonance === 1 && links >= 2)
-  );
-  const surcharge = jump && state.upgrades.jump === 0;
+  const {
+    anyLinkDiscount, multiLinkDiscount, jumpDiscount,
+    jumpReward = 0, multiLinkReward = 0, cheapLinkReward = 0,
+  } = state.effects;
+  const discount = !jump && Boolean(anyLinkDiscount || (links >= 2 && multiLinkDiscount));
+  const surcharge = jump && !jumpDiscount;
   const cost = Math.max(1, sector.cost - Number(discount) + Number(surcharge));
   if (state.charge < cost) {
     return { available: false, cost, reason: 'Не хватает заряда.' };
   }
-  return { available: true, cost };
+  const bonus = jump ? jumpReward : Number(links >= 2) * multiLinkReward + Number(sector.cost === 1) * cheapLinkReward;
+  return { available: true, cost, reward: 1 + bonus };
 }
 
 export function capture(state, id, jump = false) {
-  const { available, cost } = moveInfo(state, id, jump);
+  const { available, cost, reward } = moveInfo(state, id, jump);
   if (!available) return state;
   return {
     ...state,
     turn: state.turn + 1,
     occupied: [...state.occupied, id],
-    charge: state.charge - cost + 1,
+    charge: Math.min(capacity(state), state.charge - cost + reward),
     jumps: state.jumps - Number(jump),
     points: state.points + 1,
   };
 }
 
+export function capacity(state) {
+  return BASE_CAPACITY + (state.effects.capacity ?? 0);
+}
+
 export function rechargeAmount(state) {
-  return Math.min(MAX_CHARGE - state.charge, 2 + state.upgrades.charge);
+  return Math.min(capacity(state) - state.charge, 2 + (state.effects.recharge ?? 0));
 }
 
 export function recharge(state) {
@@ -114,24 +99,37 @@ export function recharge(state) {
   return { ...state, turn: state.turn + 1, charge: state.charge + rechargeAmount(state) };
 }
 
-export function nextUpgrade(state, branch) {
-  if (!Object.hasOwn(UPGRADES, branch)) return null;
-  return UPGRADES[branch].levels[state.upgrades[branch]] ?? null;
+export function upgradeOptions(state, branch) {
+  const { branches } = SCENARIOS[state.scenarioId];
+  if (!Object.hasOwn(branches, branch)) return [];
+  const { opening, forks } = branches[branch];
+  if (!state.upgrades.includes(opening.id)) return [opening];
+  if (forks.some(({ id }) => state.upgrades.includes(id))) return [];
+  return forks;
 }
 
-export function buyUpgrade(state, branch) {
-  const next = nextUpgrade(state, branch);
+export function buyUpgrade(state, branch, optionId) {
+  const options = upgradeOptions(state, branch);
+  const next = optionId === undefined && options.length === 1
+    ? options[0] : options.find(({ id }) => id === optionId);
   if (!next || !state.occupied.length || state.points < next.cost || outcome(state)) return state;
-  const rank = state.upgrades[branch] + 1;
-  return {
+  const { addJumps = 0, instantCharge = 0, ...bonuses } = next.effects;
+  const effects = { ...state.effects };
+  for (const [effect, bonus] of Object.entries(bonuses)) {
+    effects[effect] = (effects[effect] ?? 0) + bonus;
+  }
+  const improved = {
     ...state,
     points: state.points - next.cost,
-    upgrades: { ...state.upgrades, [branch]: rank },
-    jumps: state.jumps + Number(branch === 'jump' && rank === 2),
+    upgrades: [...state.upgrades, next.id],
+    effects,
+    jumps: state.jumps + addJumps,
   };
+  return { ...improved, charge: Math.min(capacity(improved), state.charge + instantCharge) };
 }
 
 export function score(state) {
-  const bonus = outcome(state) === 'win' ? (TURN_LIMIT - state.turn) * 50 + state.charge * 10 : 0;
+  const { turnLimit } = SCENARIOS[state.scenarioId];
+  const bonus = outcome(state) === 'win' ? (turnLimit - state.turn) * 50 + state.charge * 10 : 0;
   return state.occupied.length * 100 + bonus;
 }
