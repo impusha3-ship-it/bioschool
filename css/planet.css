@@ -401,6 +401,7 @@
 }
 .planet__upgrade h3 { font-size: 1.1rem; }
 .planet__upgrade h3 span { margin-right: 7px; color: var(--planet-accent); }
+.planet__baseline { color: var(--planet-muted); font-size: .82rem; line-height: 1.35; }
 .planet__rank {
   border: 1px solid var(--planet-rule);
   border-radius: 5px;

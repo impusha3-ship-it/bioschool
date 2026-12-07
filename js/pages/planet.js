@@ -133,6 +133,7 @@ export function renderPlanetPage() {
       });
       const card = el('article', { class: 'planet__upgrade' }, [
         el('header', {}, [heading, rank]),
+        branch.baseline ? el('p', { class: 'planet__baseline' }, branch.baseline) : null,
         choices[0].row,
         el('div', { class: 'planet__forks', role: 'group', 'aria-label': 'Выбор второго уровня' }, [
           el('p', {}, 'Уровень 2 · выбери одно'),
@@ -372,6 +373,7 @@ export function renderPlanetPage() {
       el('p', {}, 'Каждый захваченный сектор приносит 100 очков счёта. За победу добавляется 50 за каждый оставшийся ход и 10 за каждый оставшийся заряд.'),
       el('p', {}, 'На сложной сложности весь счёт удваивается. Если защита планеты готова и цель ещё не достигнута, партия заканчивается поражением.'),
       el('p', {}, 'Вирус «Эхо» и бактерия «Люмен» — вымышленные персонажи. Секторы, связи и заряд — условные правила игры.'),
+      el('p', {}, 'Развилки «Эха» показывают варианты строения у разных вирусов. Бонусы нужны для выбора стратегии на карте.'),
     ]),
     el('details', { class: 'planet__rules' }, [
       el('summary', {}, 'Как инфекции передаются в природе'),
@@ -380,6 +382,7 @@ export function renderPlanetPage() {
       el('p', {}, 'Летальность — доля умерших от болезни среди заболевших. Смертность — число смертей в расчёте на население за определённый период.'),
       el('p', {}, [
         el('a', { href: 'https://openstax.org/books/microbiology/pages/6-2-the-viral-life-cycle' }, 'Жизненный цикл вирусов'),
+        ' · ', el('a', { href: 'https://openstax.org/books/microbiology/pages/6-1-viruses' }, 'Строение и классификация вирусов'),
         ' · ', el('a', { href: 'https://openstax.org/books/microbiology/pages/9-1-how-microbes-grow' }, 'Рост и деление бактерий'),
         ' · ', el('a', { href: 'https://archive.cdc.gov/www_cdc_gov/csels/dsepd/ss1978/lesson3/section3.html' }, 'Смертность и летальность'),
       ]),

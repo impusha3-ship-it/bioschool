@@ -79,6 +79,21 @@ test('резонанс снижает цену сектора, связанно�
   assert.equal(moveInfo(state, 'C').cost, 2);
 });
 
+test('варианты оболочки дают выбор между меньшей ценой и большим возвратом', () => {
+  let state = begin(newGame(), 'A');
+  for (const id of ['B', 'E', 'G']) state = capture(state, id);
+  state = buyUpgrade(state, 'resonance');
+  for (const id of ['C', 'F']) state = capture(state, id);
+  assert.deepEqual(upgradeOptions(state, 'resonance').map(({ id }) => id), ['naked', 'envelope']);
+  const naked = buyUpgrade(state, 'resonance', 'naked');
+  const enveloped = buyUpgrade(state, 'resonance', 'envelope');
+  assert.equal(moveInfo(naked, 'I').cost, 2);
+  assert.equal(moveInfo(enveloped, 'I').cost, 3);
+  assert.equal(moveInfo(naked, 'H').reward, 1);
+  assert.equal(moveInfo(enveloped, 'H').reward, 2);
+  assert.equal(buyUpgrade(naked, 'resonance', 'envelope'), naked);
+});
+
 test('выбор второго уровня исключает соседнее улучшение той же ветки', () => {
   let state = begin(newGame(), 'A');
   for (const id of ['B', 'E', 'C', 'F', 'G']) state = capture(recharge(state), id);
