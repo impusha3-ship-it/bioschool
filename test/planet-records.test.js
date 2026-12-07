@@ -35,3 +35,20 @@ test('таблица работает в текущей вкладке, если
   records.add(beaconWin());
   assert.equal(records.get('beacons').length, 1);
 });
+
+test('старые результаты читаются на обычной сложности и сохраняются рядом с новыми', () => {
+  const old = [{ score: 500, turns: 5, sectors: 4 }];
+  let saved = JSON.stringify({ beacons: old });
+  const storage = {
+    getItem: () => saved,
+    setItem: (key, value) => { saved = value; },
+  };
+  const records = createPlanetRecords(storage);
+  let easy = begin(newGame('beacons', 'easy'), 'C');
+  easy = capture(capture(easy, 'D'), 'J');
+  easy = capture(recharge(easy), 'H', true);
+  records.add(easy);
+  assert.equal(records.get('beacons', 'easy').length, 1);
+  assert.deepEqual(records.get('beacons', 'normal'), old);
+  assert.deepEqual(records.get('beacons', 'hard'), []);
+});

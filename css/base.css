@@ -2581,7 +2581,7 @@ h3 {
   background: var(--paper);
 }
 .models:fullscreen > .models__lead,
-.models:fullscreen > .models__games,
+.models:fullscreen > .planet-entry,
 .models:fullscreen > .models__hint { display: none; }
 .models:fullscreen .models__stage {
   aspect-ratio: auto;
@@ -2596,7 +2596,7 @@ h3 {
   background: var(--paper);
 }
 .models:-webkit-full-screen > .models__lead,
-.models:-webkit-full-screen > .models__games,
+.models:-webkit-full-screen > .planet-entry,
 .models:-webkit-full-screen > .models__hint { display: none; }
 .models:-webkit-full-screen .models__stage {
   aspect-ratio: auto;

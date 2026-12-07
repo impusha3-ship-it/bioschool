@@ -1,6 +1,7 @@
-import { DEFAULT_SCENARIO, SCENARIOS } from './planet-scenarios.js';
+import { DEFAULT_DIFFICULTY, DEFAULT_SCENARIO, DIFFICULTIES, SCENARIOS } from './planet-scenarios.js';
 
 const BASE_CAPACITY = 6;
+const GUARD_ORDER = ['I', 'D', 'F', 'A', 'G', 'C', 'J', 'H', 'B', 'E'];
 
 export const SECTORS = [
   { id: 'A', x: 14, y: 24, cost: 2 },
@@ -20,13 +21,14 @@ export const LINKS = [
   ['D', 'J'], ['E', 'F'], ['E', 'G'], ['G', 'H'], ['G', 'I'], ['H', 'I'], ['I', 'J'],
 ];
 
-export function newGame(scenarioId = DEFAULT_SCENARIO) {
+export function newGame(scenarioId = DEFAULT_SCENARIO, difficultyId = DEFAULT_DIFFICULTY) {
   const { charge, jumps } = SCENARIOS[scenarioId];
   return {
     scenarioId,
+    difficultyId,
     occupied: [],
     turn: 0,
-    charge,
+    charge: charge + DIFFICULTIES[difficultyId].chargeDelta,
     jumps,
     points: 0,
     upgrades: [],
@@ -34,10 +36,25 @@ export function newGame(scenarioId = DEFAULT_SCENARIO) {
   };
 }
 
+export function turnLimit(state) {
+  const scenario = SCENARIOS[state.scenarioId];
+  if (state.difficultyId === 'hard' && scenario.hard) return scenario.hard.turnLimit;
+  return scenario.turnLimit + DIFFICULTIES[state.difficultyId].turnDelta;
+}
+
 export function outcome(state) {
-  const { minimum, targets, turnLimit } = SCENARIOS[state.scenarioId];
+  const scenario = SCENARIOS[state.scenarioId];
+  const minimum = state.difficultyId === 'hard' ? scenario.hard?.minimum ?? scenario.minimum : scenario.minimum;
+  const { targets } = scenario;
   if (state.occupied.length >= minimum && targets.every((id) => state.occupied.includes(id))) return 'win';
-  return state.turn >= turnLimit ? 'loss' : null;
+  return state.turn >= turnLimit(state) ? 'loss' : null;
+}
+
+export function guardedSector(state) {
+  const { guardEvery } = DIFFICULTIES[state.difficultyId];
+  if (!state.turn || state.turn % guardEvery || outcome(state)) return null;
+  const sector = GUARD_ORDER[state.turn / guardEvery - 1];
+  return !sector || state.occupied.includes(sector) ? null : sector;
 }
 
 export function begin(state, id) {
@@ -60,29 +77,31 @@ export function moveInfo(state, id, jump = false) {
     return { available: false, reason: 'Пока нет связи с захваченными секторами.' };
   }
   const {
-    anyLinkDiscount, multiLinkDiscount, jumpDiscount,
-    jumpReward = 0, multiLinkReward = 0, cheapLinkReward = 0,
+    anyLinkDiscount, multiLinkDiscount,
+    multiLinkReward = 0, cheapLinkReward = 0, captureReward = 0,
+    capturePoints = 0, multiLinkPoints = 0,
   } = state.effects;
   const discount = !jump && Boolean(anyLinkDiscount || (links >= 2 && multiLinkDiscount));
-  const surcharge = jump && !jumpDiscount;
-  const cost = Math.max(1, sector.cost - Number(discount) + Number(surcharge));
+  const cost = Math.max(1, sector.cost - Number(discount)) + Number(jump) + Number(guardedSector(state) === id);
   if (state.charge < cost) {
     return { available: false, cost, reason: 'Не хватает заряда.' };
   }
-  const bonus = jump ? jumpReward : Number(links >= 2) * multiLinkReward + Number(sector.cost === 1) * cheapLinkReward;
-  return { available: true, cost, reward: 1 + bonus };
+  const bonus = jump ? 0 : Number(links >= 2) * multiLinkReward + Number(sector.cost === 1) * cheapLinkReward;
+  const points = jump ? 1 : 1 + capturePoints + Number(links >= 2) * multiLinkPoints;
+  const reward = Math.min(1 + captureReward + bonus, capacity(state) - state.charge + cost);
+  return { available: true, cost, reward, points };
 }
 
 export function capture(state, id, jump = false) {
-  const { available, cost, reward } = moveInfo(state, id, jump);
+  const { available, cost, reward, points } = moveInfo(state, id, jump);
   if (!available) return state;
   return {
     ...state,
     turn: state.turn + 1,
     occupied: [...state.occupied, id],
-    charge: Math.min(capacity(state), state.charge - cost + reward),
+    charge: state.charge - cost + reward,
     jumps: state.jumps - Number(jump),
-    points: state.points + 1,
+    points: state.points + points,
   };
 }
 
@@ -113,23 +132,21 @@ export function buyUpgrade(state, branch, optionId) {
   const next = optionId === undefined && options.length === 1
     ? options[0] : options.find(({ id }) => id === optionId);
   if (!next || !state.occupied.length || state.points < next.cost || outcome(state)) return state;
-  const { addJumps = 0, instantCharge = 0, ...bonuses } = next.effects;
+  const { instantPoints = 0, instantCharge = 0, ...bonuses } = next.effects;
   const effects = { ...state.effects };
   for (const [effect, bonus] of Object.entries(bonuses)) {
     effects[effect] = (effects[effect] ?? 0) + bonus;
   }
   const improved = {
     ...state,
-    points: state.points - next.cost,
+    points: state.points - next.cost + instantPoints,
     upgrades: [...state.upgrades, next.id],
     effects,
-    jumps: state.jumps + addJumps,
   };
   return { ...improved, charge: Math.min(capacity(improved), state.charge + instantCharge) };
 }
 
 export function score(state) {
-  const { turnLimit } = SCENARIOS[state.scenarioId];
-  const bonus = outcome(state) === 'win' ? (turnLimit - state.turn) * 50 + state.charge * 10 : 0;
-  return state.occupied.length * 100 + bonus;
+  const bonus = outcome(state) === 'win' ? (turnLimit(state) - state.turn) * 50 + state.charge * 10 : 0;
+  return (state.occupied.length * 100 + bonus) * DIFFICULTIES[state.difficultyId].multiplier;
 }

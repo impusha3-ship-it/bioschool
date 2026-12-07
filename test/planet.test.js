@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseRoute } from '../js/router.js';
 import {
-  SECTORS, newGame, begin, moveInfo, capture, recharge, outcome, buyUpgrade, upgradeOptions, score,
+  SECTORS, newGame, begin, moveInfo, capture, capacity, guardedSector, recharge,
+  outcome, buyUpgrade, upgradeOptions, score, turnLimit,
 } from '../js/models/planet.js';
 import { SCENARIOS } from '../js/models/planet-scenarios.js';
 
-test('обе игры открываются по своим адресам', () => {
+test('стратегия открывается, а маршрут удалённой игры отсутствует', () => {
   assert.equal(parseRoute('#/models/planet').name, 'planet');
-  assert.equal(parseRoute('#/models/outbreak').name, 'outbreak');
+  assert.equal(parseRoute('#/models/outbreak').name, 'notfound');
 });
 
 test('начальный сектор свободный, а обычный ход требует связи и заряда', () => {
@@ -82,17 +83,14 @@ test('выбор второго уровня исключает соседнее
   let state = begin(newGame(), 'A');
   for (const id of ['B', 'E', 'C', 'F', 'G']) state = capture(recharge(state), id);
   assert.equal(state.points, 6);
-  state = buyUpgrade(state, 'jump');
-  assert.equal(moveInfo(state, 'H', true).cost, 2);
-  state = capture(state, 'H', true);
-  assert.equal(state.jumps, 0);
-  assert.deepEqual(upgradeOptions(state, 'jump').map(({ id }) => id), ['two-jumps', 'charged-jump']);
-  const second = buyUpgrade(state, 'jump', 'two-jumps');
-  assert.equal(second.jumps, 2);
-  assert.equal(buyUpgrade(second, 'jump', 'charged-jump'), second);
-  const alternative = buyUpgrade(state, 'jump', 'charged-jump');
-  assert.equal(alternative.jumps, 1);
-  assert.equal(upgradeOptions(alternative, 'jump').length, 0);
+  state = buyUpgrade(state, 'charge');
+  assert.deepEqual(upgradeOptions(state, 'charge').map(({ id }) => id), ['pulse', 'cell']);
+  const second = buyUpgrade(state, 'charge', 'pulse');
+  assert.equal(capacity(second), 6);
+  assert.equal(buyUpgrade(second, 'charge', 'cell'), second);
+  const alternative = buyUpgrade(state, 'charge', 'cell');
+  assert.equal(capacity(alternative), 8);
+  assert.equal(upgradeOptions(alternative, 'charge').length, 0);
 });
 
 test('в сценарии маяков достаточно трёх отмеченных секторов', () => {
@@ -106,14 +104,14 @@ test('в сценарии маяков достаточно трёх отмеч�
   assert.equal(state.occupied.length, 4);
 });
 
-test('у «Люмена» отдельная цель и ветки, а переход открывается улучшением', () => {
+test('у «Люмена» отдельная цель и собственные улучшения', () => {
   let state = begin(newGame('colony'), 'B');
   assert.equal(state.jumps, 0);
-  assert.equal(upgradeOptions(state, 'jump')[0].name, 'Портал');
+  assert.equal(upgradeOptions(state, 'charge')[0].name, 'Питательные вещества');
   state = capture(state, 'E');
-  assert.equal(buyUpgrade(state, 'jump', 'short-jump'), state);
-  state = buyUpgrade(state, 'jump', 'portal');
-  assert.equal(state.jumps, 1);
+  assert.equal(buyUpgrade(state, 'charge', 'reserve'), state);
+  state = buyUpgrade(state, 'charge', 'pocket');
+  assert.equal(capacity(state), 8);
   for (const id of ['C', 'F', 'G', 'H', 'I']) state = capture(recharge(state), id);
   assert.equal(outcome(state), 'loss');
 
@@ -124,4 +122,48 @@ test('у «Люмена» отдельная цель и ветки, а пере
   }
   assert.equal(state.occupied.length, 7);
   assert.equal(outcome(state), 'win');
+});
+
+test('сложность меняет подготовку и срок, а на сложной удваивается только счёт', () => {
+  const easy = begin(newGame('world', 'easy'), 'A');
+  const normal = begin(newGame('world', 'normal'), 'A');
+  const hard = begin(newGame('world', 'hard'), 'A');
+  assert.ok(easy.charge > normal.charge && normal.charge > hard.charge);
+  assert.ok(turnLimit(easy) > turnLimit(normal) && turnLimit(normal) > turnLimit(hard));
+  assert.ok(recharge(capture(easy, 'B')).charge >= recharge(capture(normal, 'B')).charge);
+  const next = capture(hard, 'B');
+  assert.equal(score(next), 400);
+  assert.equal(next.points, 2);
+});
+
+test('планета временно повышает цену в защищённом секторе', () => {
+  let state = begin(newGame('world', 'hard'), 'H');
+  state = recharge(recharge(state));
+  assert.equal(guardedSector(state), 'I');
+  assert.equal(moveInfo(state, 'I').cost, 4);
+  state = recharge(state);
+  assert.equal(guardedSector(state), null);
+  assert.equal(moveInfo(state, 'I').cost, 3);
+});
+
+test('на сложной можно выиграть с улучшениями на последнем ходу', () => {
+  let state = begin(newGame('world', 'hard'), 'A');
+  for (const id of ['B', 'C', 'E']) state = capture(state, id);
+  state = recharge(state);
+  for (const id of ['F', 'G']) state = capture(state, id);
+  state = buyUpgrade(state, 'resonance');
+  for (const id of ['H', 'I', 'J']) state = capture(state, id);
+  state = buyUpgrade(buyUpgrade(state, 'charge'), 'charge', 'cell');
+  state = capture(state, 'D');
+  assert.equal(state.turn, 10);
+  assert.equal(outcome(state), 'win');
+  assert.equal(score(state), (1000 + state.charge * 10) * 2);
+});
+
+test('если к готовности вакцины цель не выполнена, ходов больше нет', () => {
+  let state = begin(newGame('beacons', 'hard'), 'C');
+  for (let turn = 0; turn < turnLimit(state); turn++) state = recharge(state);
+  assert.equal(outcome(state), 'loss');
+  assert.equal(capture(state, 'D'), state);
+  assert.equal(score(state), 200);
 });

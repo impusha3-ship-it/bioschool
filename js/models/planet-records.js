@@ -1,5 +1,5 @@
 import { outcome, score } from './planet.js';
-import { SCENARIOS } from './planet-scenarios.js';
+import { DEFAULT_DIFFICULTY, DIFFICULTIES, SCENARIOS } from './planet-scenarios.js';
 
 const KEY = 'bioschool.planet.records.v1';
 const LIMIT = 5;
@@ -24,6 +24,11 @@ function ranked(entries) {
     .slice(0, LIMIT);
 }
 
+function groups(saved) {
+  if (Array.isArray(saved)) return { [DEFAULT_DIFFICULTY]: saved };
+  return saved && typeof saved === 'object' ? saved : {};
+}
+
 export function createPlanetRecords(storage = browserStorage()) {
   let memory = {};
 
@@ -45,17 +50,19 @@ export function createPlanetRecords(storage = browserStorage()) {
   }
 
   return {
-    get(scenarioId) {
-      return Object.hasOwn(SCENARIOS, scenarioId) ? ranked(read()[scenarioId]) : [];
+    get(scenarioId, difficultyId = DEFAULT_DIFFICULTY) {
+      if (!Object.hasOwn(SCENARIOS, scenarioId) || !Object.hasOwn(DIFFICULTIES, difficultyId)) return [];
+      return ranked(groups(read()[scenarioId])[difficultyId]);
     },
     add(state) {
       if (outcome(state) !== 'win') return false;
-      const { scenarioId, turn, occupied } = state;
+      const { scenarioId, difficultyId, turn, occupied } = state;
       const entry = { score: score(state), turns: turn, sectors: occupied.length };
       const saved = read();
-      const top = ranked([...ranked(saved[scenarioId]), entry]);
+      const group = groups(saved[scenarioId]);
+      const top = ranked([...ranked(group[difficultyId]), entry]);
       if (!top.includes(entry)) return false;
-      memory = { ...saved, [scenarioId]: top };
+      memory = { ...saved, [scenarioId]: { ...group, [difficultyId]: top } };
       try {
         storage?.setItem(KEY, JSON.stringify(memory));
       } catch {

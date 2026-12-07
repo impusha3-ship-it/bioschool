@@ -1,12 +1,31 @@
-.models__games {
+.planet-entry {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
-  gap: 12px;
-  max-width: 760px;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 14px;
+  width: min(100%, 410px);
   margin: 18px 0 24px;
+  padding: 12px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--paper-raised);
+  color: var(--ink);
+  text-decoration: none;
 }
-.models__games .outbreak-entry { width: 100%; margin: 0; }
-.planet-entry .outbreak-entry__sign { background: #231b39; color: #ffc48b; }
+.planet-entry:hover { border-color: var(--moss); background: var(--wash); }
+.planet-entry strong, .planet-entry span span { display: block; }
+.planet-entry span span { color: var(--ink-soft); font-size: .88rem; }
+.planet-entry__sign {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #231b39;
+  color: #ffc48b;
+  font-size: 1.5rem;
+}
+.planet-entry__arrow { color: var(--moss); font-size: 1.35rem; }
 .app[data-page='planet'] { max-width: 1260px; }
 
 .planet {
@@ -86,6 +105,31 @@
   box-shadow: inset 0 -3px var(--planet-accent);
 }
 .planet__scenario[aria-pressed='true'] span { color: var(--planet-accent); }
+.planet__difficulty-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 13px;
+  margin-bottom: 14px;
+}
+.planet__difficulties { display: flex; flex-wrap: wrap; gap: 5px; }
+.planet__difficulty {
+  min-height: 36px;
+  padding: 4px 11px;
+  border: 1px solid var(--line-strong);
+  border-radius: 7px;
+  background: var(--paper-raised);
+  color: var(--ink);
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+}
+.planet__difficulty[aria-pressed='true'] {
+  border-color: var(--planet-rule);
+  background: var(--planet-panel);
+  color: var(--planet-copy);
+}
+.planet__difficulty-hint { margin: 0; color: var(--ink-soft); font-size: .83rem; }
 .planet__board {
   display: grid;
   grid-template-columns: minmax(0, 2.4fr) minmax(280px, 1fr);
@@ -159,6 +203,7 @@
   background: var(--planet-ocean);
   content: '';
 }
+.planet__sector[data-guard='true'] { box-shadow: inset 0 0 0 2px #8dd9fa; }
 .planet__sector[aria-pressed='true'] {
   outline: 2px solid var(--planet-copy);
   outline-offset: 3px;
@@ -194,6 +239,7 @@
 .planet__legend [data-status='available']::before { background: #544072; border-color: var(--planet-violet); }
 .planet__legend [data-status='occupied']::before { background: var(--planet-accent); border-color: var(--planet-accent); }
 .planet__legend [data-target='true']::before { border: 2px solid #d3ecff; border-radius: 50%; }
+.planet__legend [data-guard='true']::before { border: 2px solid #8dd9fa; }
 .planet__legend span[hidden] { display: none; }
 
 .planet__panel {
@@ -229,6 +275,19 @@
 .planet__panel progress::-webkit-progress-value { background: var(--planet-accent); }
 .planet__panel progress::-moz-progress-bar { background: var(--planet-accent); }
 .planet__target-progress { margin: -4px 0 10px; color: var(--planet-muted); font-size: .82rem; }
+.planet__defense {
+  margin-bottom: 11px;
+  padding: 8px 10px;
+  border: 1px solid var(--planet-rule);
+  border-radius: 8px;
+  background: var(--planet-ocean);
+  font-size: .8rem;
+}
+.planet__defense > div { display: flex; justify-content: space-between; gap: 6px; color: #a4e1fc; }
+.planet__defense p { margin: 4px 0 0; color: var(--planet-muted); line-height: 1.35; }
+.planet__defense progress { margin: 5px 0; height: 6px; accent-color: #8dd9fa; }
+.planet__defense progress::-webkit-progress-value { background: #8dd9fa; }
+.planet__defense progress::-moz-progress-bar { background: #8dd9fa; }
 .planet__selection {
   padding: 12px;
   border: 1px solid var(--planet-rule);
@@ -243,6 +302,8 @@
 .planet__selection p { margin: 5px 0 0; font-size: .86rem; }
 .planet__connections { color: var(--planet-muted); }
 .planet__selection .planet__cost { min-height: 2.7em; color: var(--planet-copy); }
+.planet__selection .planet__payoff { margin-top: 0; color: var(--planet-accent); }
+.planet__payoff:empty { display: none; }
 .planet__tools {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -250,6 +311,7 @@
   margin-top: 6px;
 }
 .planet__tools[hidden] { display: none; }
+.planet__tools:has(.planet__tool[hidden]) { grid-template-columns: 1fr; }
 .planet__panel button {
   width: 100%;
   min-height: 44px;
@@ -285,6 +347,9 @@
   font-size: .87rem;
   line-height: 1.45;
 }
+.planet__status[data-result] { font-weight: 720; }
+.planet__status[data-result='win'] { color: #b6f3c7; }
+.planet__status[data-result='loss'] { color: #ffb4a9; }
 .planet__panel .planet__reset { border-color: transparent; text-decoration: underline; }
 .planet__panel .planet__development-link {
   margin: 4px 0 0;
@@ -358,6 +423,7 @@
 .planet__choice[data-level='learned'] { border-color: var(--planet-accent); }
 .planet__choice[data-level='learned'] strong { color: var(--planet-accent); }
 .planet__choice p { color: var(--planet-muted); font-size: .82rem; }
+.planet__choice .planet__effect { color: var(--planet-copy); }
 .planet__forks {
   display: grid;
   gap: 6px;
@@ -405,6 +471,7 @@
 .planet__records h2,
 .planet__records p { margin: 0; }
 .planet__records p { color: var(--ink-soft); font-size: .9rem; }
+.planet__record-filters { display: flex; flex-wrap: wrap; gap: 6px; }
 .planet__records select {
   min-height: 38px;
   max-width: 100%;

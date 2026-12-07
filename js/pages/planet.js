@@ -1,10 +1,10 @@
 import { el } from '../ui/dom.js';
 import { createPlanetMap } from '../ui/planet-map.js';
-import { DEFAULT_SCENARIO, SCENARIOS } from '../models/planet-scenarios.js';
+import { DEFAULT_DIFFICULTY, DEFAULT_SCENARIO, DIFFICULTIES, SCENARIOS } from '../models/planet-scenarios.js';
 import { createPlanetRecords } from '../models/planet-records.js';
 import {
   SECTORS, newGame, begin, capture, capacity, recharge, rechargeAmount,
-  moveInfo, neighborsOf, upgradeOptions, buyUpgrade, outcome, score,
+  moveInfo, neighborsOf, upgradeOptions, buyUpgrade, guardedSector, turnLimit, outcome, score,
 } from '../models/planet.js';
 
 const records = createPlanetRecords();
@@ -16,13 +16,21 @@ export function renderPlanetPage() {
   const page = el('section', { class: 'planet' });
   const goal = el('p');
   const targetLegend = el('span', { 'data-target': 'true' }, 'Цель');
+  const difficultyHint = el('p', { class: 'planet__difficulty-hint' });
+  const difficultyButtons = Object.entries(DIFFICULTIES).map(([id, difficulty]) => {
+    const node = el('button', { type: 'button', class: 'planet__difficulty' }, difficulty.name);
+    node.addEventListener('click', () => {
+      if (state.difficultyId !== id) startScenario(state.scenarioId, id);
+    });
+    return { id, node };
+  });
   const scenarioButtons = Object.entries(SCENARIOS).map(([id, scenario]) => {
     const node = el('button', { type: 'button', class: 'planet__scenario' }, [
       el('strong', {}, scenario.name),
       el('span', {}, scenario.agent),
     ]);
     node.addEventListener('click', () => {
-      if (state.scenarioId !== id) startScenario(id);
+      if (state.scenarioId !== id) startScenario(id, state.difficultyId);
     });
     return { id, node };
   });
@@ -44,11 +52,17 @@ export function renderPlanetPage() {
   const turns = el('strong');
   const charge = el('strong');
   const scoreTotal = el('strong');
+  const scoreLabel = el('span');
   const coverage = el('progress', { max: SECTORS.length, 'aria-label': 'Захвачено секторов Земли' });
+  const defenseTitle = el('strong');
+  const defenseCount = el('span');
+  const defenseBar = el('progress');
+  const defenseNote = el('p');
   const targetProgress = el('p', { class: 'planet__target-progress' });
   const sectorTitle = el('h2');
   const connections = el('p', { class: 'planet__connections' });
   const cost = el('p', { class: 'planet__cost' });
+  const payoff = el('p', { class: 'planet__payoff' });
   const status = el('p', { class: 'planet__status', role: 'status' });
   const take = el('button', { class: 'planet__primary', type: 'button' });
   const wait = el('button', { class: 'planet__tool', type: 'button' });
@@ -64,6 +78,8 @@ export function renderPlanetPage() {
 
   const recordsFilter = el('select', { 'aria-label': 'Сценарий для таблицы рекордов' },
     Object.entries(SCENARIOS).map(([id, { name }]) => el('option', { value: id }, name)));
+  const difficultyFilter = el('select', { 'aria-label': 'Сложность для таблицы рекордов' },
+    Object.entries(DIFFICULTIES).map(([id, { name }]) => el('option', { value: id }, name)));
   const recordsHeading = el('h2', { id: 'planet-records-title', tabindex: '-1' }, 'Личные рекорды');
   const showRecords = el('button', { class: 'planet__reset', type: 'button' }, 'Рекорды');
   showRecords.addEventListener('click', () => recordsHeading.focus());
@@ -77,7 +93,7 @@ export function renderPlanetPage() {
     'Здесь появятся лучшие результаты после первой победы.');
 
   function updateRecords() {
-    const entries = records.get(recordsFilter.value);
+    const entries = records.get(recordsFilter.value, difficultyFilter.value);
     recordsTable.hidden = entries.length === 0;
     emptyRecords.hidden = entries.length > 0;
     recordsBody.replaceChildren(...entries.map((entry, index) => el('tr', {}, [
@@ -86,6 +102,7 @@ export function renderPlanetPage() {
     ])));
   }
   recordsFilter.addEventListener('change', updateRecords);
+  difficultyFilter.addEventListener('change', updateRecords);
 
   const branchesPanel = el('div', { class: 'planet__branches' });
   let upgradeCards = [];
@@ -100,7 +117,8 @@ export function renderPlanetPage() {
         const purchase = el('button', { type: 'button' });
         const row = el('div', { class: 'planet__choice' }, [
           el('strong', {}, option.name),
-          el('p', {}, option.detail),
+          el('p', {}, option.fact),
+          el('p', { class: 'planet__effect' }, 'В игре · ' + option.detail),
           purchase,
         ]);
         purchase.addEventListener('click', () => {
@@ -146,24 +164,39 @@ export function renderPlanetPage() {
 
   function update() {
     const scenario = SCENARIOS[state.scenarioId];
+    const difficulty = DIFFICULTIES[state.difficultyId];
     const started = state.occupied.length > 0;
     const finished = outcome(state);
     const move = moveInfo(state, selected, jumping);
     const activeSector = SECTORS.find(({ id }) => id === selected);
+    const limit = turnLimit(state);
+    const guarded = guardedSector(state);
     occupiedTotal.textContent = state.occupied.length + ' / ' + SECTORS.length;
-    turns.textContent = String(scenario.turnLimit - state.turn);
+    turns.textContent = String(limit - state.turn);
     charge.textContent = state.charge + ' / ' + capacity(state);
     scoreTotal.textContent = score(state);
+    scoreLabel.textContent = 'Счёт партии' + (difficulty.multiplier > 1 ? ' ×' + difficulty.multiplier : '');
     coverage.value = state.occupied.length;
+    defenseBar.max = limit;
+    defenseBar.value = state.turn;
+    defenseBar.setAttribute('aria-label', defenseTitle.textContent);
+    defenseCount.textContent = state.turn + ' / ' + limit;
+    const untilGuard = difficulty.guardEvery - state.turn % difficulty.guardEvery;
+    const nextDefense = state.turn + untilGuard < limit
+      ? 'Ходов до возможного усиления · ' + untilGuard : 'Подходит срок завершения разработки.';
+    defenseNote.textContent = finished ? 'Прогресс на момент завершения партии.'
+      : guarded ? 'Защита сектора ' + guarded + ' в этом ходу · цена +1 заряд.'
+        : nextDefense;
     const reached = scenario.targets.filter((id) => state.occupied.includes(id)).length;
     targetProgress.hidden = scenario.targets.length === 0;
     targetProgress.textContent = 'Целевые секторы · ' + reached + ' / ' + scenario.targets.length;
     sectorTitle.textContent = 'Сектор ' + selected;
     connections.textContent = 'Связи · ' + neighborsOf(selected).join(', ');
-    const price = move.cost === undefined ? '' : 'Цена · ' + move.cost + ' ⟡';
+    const price = move.cost === undefined ? '' : 'Цена · ' + move.cost + ' ⟡' + (selected === guarded ? ' с защитой' : '');
     cost.textContent = !started ? 'Старт бесплатно · обычная цена ' + activeSector.cost
       : finished ? 'Партия завершена.'
         : [price, move.reason].filter(Boolean).join(' · ');
+    payoff.textContent = move.available ? 'Возврат +' + move.reward + ' ⟡ · развитие +' + move.points : '';
     take.textContent = !started ? 'Начать в секторе ' + selected
       : jumping ? 'Рывок в сектор ' + selected : 'Захватить сектор ' + selected;
     take.disabled = started && !move.available;
@@ -172,7 +205,8 @@ export function renderPlanetPage() {
     const gain = rechargeAmount(state);
     wait.textContent = gain ? 'Накопить +' + gain : 'Пропустить ход';
     jump.disabled = state.jumps === 0 || Boolean(finished);
-    jump.textContent = state.jumps === 0 ? 'Рывков нет' : state.jumps === 1 ? 'Рывок' : 'Рывок ×' + state.jumps;
+    jump.hidden = scenario.jumps === 0;
+    jump.textContent = state.jumps ? 'Рывок' : 'Рывок потрачен';
     jump.setAttribute('aria-pressed', String(jumping));
     for (const { id, node } of sectorButtons) {
       const claimed = state.occupied.includes(id);
@@ -180,9 +214,10 @@ export function renderPlanetPage() {
       const target = scenario.targets.includes(id);
       node.dataset.status = claimed ? 'occupied' : available ? 'available' : 'neutral';
       node.dataset.target = String(target);
+      node.dataset.guard = String(id === guarded);
       node.setAttribute('aria-pressed', String(id === selected));
       const stateLabel = claimed ? ', захвачен' : available ? ', доступен' : '';
-      node.setAttribute('aria-label', 'Сектор ' + id + stateLabel + (target ? ', цель' : ''));
+      node.setAttribute('aria-label', 'Сектор ' + id + stateLabel + (target ? ', цель' : '') + (id === guarded ? ', под защитой' : ''));
       node.setAttribute('aria-description', 'Связи: ' + neighborsOf(id).join(', '));
     }
     drawMap(state);
@@ -191,14 +226,19 @@ export function renderPlanetPage() {
 
   function finishMove(message) {
     const result = outcome(state);
+    if (result) status.dataset.result = result;
     if (result === 'win') {
       const saved = records.add(state);
       recordsFilter.value = state.scenarioId;
+      difficultyFilter.value = state.difficultyId;
       updateRecords();
       status.textContent = 'Победа! Итоговый счёт ' + score(state) + '.' + (saved ? ' Результат в таблице рекордов.' : '');
     } else {
       status.textContent = result === 'loss'
-        ? 'Ходы закончились. Захвачено ' + state.occupied.length + ' из ' + SECTORS.length + ' секторов.' : message;
+        ? (state.scenarioId === 'colony'
+          ? 'Поражение. Планета запустила программу защиты.'
+          : 'Поражение. Вакцина готова, и планета сдержала вспышку.')
+        : message;
     }
     update();
     if (result) reset.focus();
@@ -206,9 +246,10 @@ export function renderPlanetPage() {
 
   take.addEventListener('click', () => {
     const starting = !state.occupied.length;
+    const previousPoints = state.points;
     state = starting ? begin(state, selected) : capture(state, selected, jumping);
     jumping = false;
-    finishMove('Сектор ' + selected + ' захвачен. +1 очко развития.');
+    finishMove('Сектор ' + selected + ' захвачен. Очки развития +' + (state.points - previousPoints) + '.');
     if (!outcome(state)) sectorButtons.find(({ id }) => id === selected).node.focus();
   });
   wait.addEventListener('click', () => {
@@ -223,28 +264,35 @@ export function renderPlanetPage() {
       : 'Рывок отменён. Он всё ещё доступен.';
     update();
   });
-  function startScenario(scenarioId) {
+  function startScenario(scenarioId, difficultyId) {
     const scenario = SCENARIOS[scenarioId];
-    state = newGame(scenarioId);
+    state = newGame(scenarioId, difficultyId);
     selected = 'A';
     jumping = false;
     page.dataset.scenario = scenarioId;
-    goal.textContent = scenario.goal;
+    goal.textContent = difficultyId === 'hard' ? scenario.hard?.goal ?? scenario.goal : scenario.goal;
+    defenseTitle.textContent = scenarioId === 'colony' ? 'Программа защиты' : 'Разработка вакцины';
+    difficultyHint.textContent = DIFFICULTIES[difficultyId].detail;
     development.textContent = scenarioId === 'colony' ? 'Развитие «Люмена»' : 'Развитие «Эха»';
     targetLegend.hidden = !scenario.targets.length;
     for (const { id, node } of scenarioButtons) {
       node.setAttribute('aria-pressed', String(id === scenarioId));
     }
+    for (const { id, node } of difficultyButtons) {
+      node.setAttribute('aria-pressed', String(id === difficultyId));
+    }
     developmentStatus.textContent = '';
+    delete status.dataset.result;
     status.textContent = 'Выбери начальный сектор на карте. Он достанется тебе бесплатно.';
     renderBranches(scenario.branches);
     recordsFilter.value = scenarioId;
+    difficultyFilter.value = difficultyId;
     updateRecords();
     update();
   }
 
   reset.addEventListener('click', () => {
-    startScenario(state.scenarioId);
+    startScenario(state.scenarioId, state.difficultyId);
     sectorButtons[0].node.focus();
   });
 
@@ -256,7 +304,10 @@ export function renderPlanetPage() {
     ]),
     coverage,
     targetProgress,
-    el('div', { class: 'planet__selection' }, [sectorTitle, connections, cost, take, tools]),
+    el('div', { class: 'planet__defense' }, [
+      el('div', {}, [defenseTitle, defenseCount]), defenseBar, defenseNote,
+    ]),
+    el('div', { class: 'planet__selection' }, [sectorTitle, connections, cost, payoff, take, tools]),
     status,
     showDevelopment,
     el('div', { class: 'planet__tools' }, [showRecords, reset]),
@@ -269,10 +320,15 @@ export function renderPlanetPage() {
         el('h1', {}, 'Эхо Земли'),
         goal,
       ]),
-      el('div', { class: 'planet__score' }, [el('span', {}, 'Счёт партии'), scoreTotal]),
+      el('div', { class: 'planet__score' }, [scoreLabel, scoreTotal]),
     ]),
     el('div', { class: 'planet__scenarios', role: 'group', 'aria-label': 'Сценарий игры' },
       scenarioButtons.map(({ node }) => node)),
+    el('div', { class: 'planet__difficulty-row' }, [
+      el('div', { class: 'planet__difficulties', role: 'group', 'aria-label': 'Сложность' },
+        difficultyButtons.map(({ node }) => node)),
+      difficultyHint,
+    ]),
     el('div', { class: 'planet__board' }, [
       el('div', { class: 'planet__map' }, [
         el('div', { class: 'planet__plot', role: 'group', 'aria-label': 'Секторы Земли' },
@@ -282,6 +338,7 @@ export function renderPlanetPage() {
           el('span', { 'data-status': 'available' }, 'Доступен'),
           el('span', { 'data-status': 'neutral' }, 'Свободен'),
           targetLegend,
+          el('span', { 'data-guard': 'true' }, 'Под защитой'),
         ]),
       ]),
       panel,
@@ -290,7 +347,7 @@ export function renderPlanetPage() {
       el('header', {}, [
         el('div', {}, [
           development,
-          el('p', {}, 'Каждый захваченный сектор приносит 1 очко развития. Улучшения не тратят ходы.'),
+          el('p', {}, 'В каждой карточке есть факт из биологии и игровой эффект. Развитие тратит очки, а не ходы.'),
         ]),
         el('p', { class: 'planet__balance' }, ['Очки развития ', developmentBalance]),
       ]),
@@ -301,21 +358,38 @@ export function renderPlanetPage() {
       el('header', {}, [
         el('div', {}, [
           recordsHeading,
-          el('p', {}, 'Пять лучших побед в этом браузере для каждого сценария.'),
+          el('p', {}, 'Пять лучших побед в этом браузере для каждого сценария и сложности.'),
         ]),
-        recordsFilter,
+        el('div', { class: 'planet__record-filters' }, [recordsFilter, difficultyFilter]),
       ]),
       recordsTable,
       emptyRecords,
     ]),
     el('details', { class: 'planet__rules' }, [
       el('summary', {}, 'Правила игры'),
-      el('p', {}, 'Начальный сектор бесплатный. Дальше можно захватить сектор, соединённый с уже захваченным. Захват стоит от 1 до 3 зарядов и сразу возвращает 1 заряд.'),
-      el('p', {}, 'В начале накопление даёт до 2 зарядов за ход. Рывок позволяет занять любой свободный сектор за его обычную цену плюс 1 заряд. Улучшения меняют эти правила.'),
+      el('p', {}, 'Начальный сектор бесплатный. Дальше можно захватить сектор по связи. Базовая цена от 1 до 3 зарядов. Обычно захват возвращает 1 заряд. Планетарная защита временно повышает цену в одном секторе.'),
+      el('p', {}, 'До улучшений накопление даёт до 2 зарядов за ход. У «Эха» есть один игровой рывок в любой свободный сектор за дополнительный заряд. «Люмен» занимает сектора по связям.'),
       el('p', {}, 'Каждый захваченный сектор приносит 100 очков счёта. За победу добавляется 50 за каждый оставшийся ход и 10 за каждый оставшийся заряд.'),
+      el('p', {}, 'На сложной сложности весь счёт удваивается. Если защита планеты готова и цель ещё не достигнута, партия заканчивается поражением.'),
       el('p', {}, 'Вирус «Эхо» и бактерия «Люмен» — вымышленные персонажи. Секторы, связи и заряд — условные правила игры.'),
     ]),
+    el('details', { class: 'planet__rules' }, [
+      el('summary', {}, 'Как инфекции передаются в природе'),
+      el('p', {}, 'Воздушно-капельный путь связан с дыхательными частицами. Например, вирус гриппа может передаваться с частицами, которые выделяются при кашле, чихании и разговоре. Более чистый воздух помогает снизить риск передачи.'),
+      el('p', {}, 'Норовирус может передаваться через загрязнённую пищу, воду и руки. Мытьё рук с мылом и безопасная вода снижают риск. Вирус денге передаётся главным образом через укусы заражённых комаров. От укусов помогают защищаться оконные сетки и закрытая одежда.'),
+      el('p', {}, 'Летальность — доля умерших от болезни среди заболевших. Смертность — число смертей в расчёте на население за определённый период.'),
+      el('p', {}, [
+        el('a', { href: 'https://openstax.org/books/microbiology/pages/6-2-the-viral-life-cycle' }, 'Жизненный цикл вирусов'),
+        ' · ', el('a', { href: 'https://openstax.org/books/microbiology/pages/9-1-how-microbes-grow' }, 'Рост и деление бактерий'),
+        ' · ', el('a', { href: 'https://archive.cdc.gov/www_cdc_gov/csels/dsepd/ss1978/lesson3/section3.html' }, 'Смертность и летальность'),
+      ]),
+      el('p', {}, [
+        el('a', { href: 'https://www.cdc.gov/flu/spread/' }, 'Как передаётся грипп'),
+        ' · ', el('a', { href: 'https://www.cdc.gov/norovirus/prevention/' }, 'Профилактика норовируса'),
+        ' · ', el('a', { href: 'https://www.cdc.gov/dengue/prevention/' }, 'Профилактика денге'),
+      ]),
+    ]),
   );
-  startScenario(DEFAULT_SCENARIO);
+  startScenario(DEFAULT_SCENARIO, DEFAULT_DIFFICULTY);
   return page;
 }
