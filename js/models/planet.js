@@ -4,16 +4,16 @@ const BASE_CAPACITY = 6;
 const GUARD_ORDER = ['I', 'D', 'F', 'A', 'G', 'C', 'J', 'H', 'B', 'E'];
 
 export const SECTORS = [
-  { id: 'A', x: 14, y: 24, cost: 2 },
-  { id: 'B', x: 24, y: 44, cost: 1 },
-  { id: 'C', x: 31, y: 61, cost: 2 },
-  { id: 'D', x: 35, y: 81, cost: 3 },
-  { id: 'E', x: 48, y: 22, cost: 1 },
-  { id: 'F', x: 50, y: 64, cost: 2 },
-  { id: 'G', x: 60, y: 42, cost: 2 },
-  { id: 'H', x: 71, y: 22, cost: 2 },
-  { id: 'I', x: 78, y: 61, cost: 3 },
-  { id: 'J', x: 86, y: 81, cost: 1 },
+  { id: 'A', x: 10, y: 15, cost: 2 },
+  { id: 'B', x: 21, y: 35, cost: 1 },
+  { id: 'C', x: 27, y: 55, cost: 2 },
+  { id: 'D', x: 30, y: 76, cost: 3 },
+  { id: 'E', x: 50, y: 23, cost: 1 },
+  { id: 'F', x: 52, y: 64, cost: 2 },
+  { id: 'G', x: 63, y: 41, cost: 2 },
+  { id: 'H', x: 77, y: 16, cost: 2 },
+  { id: 'I', x: 79, y: 52, cost: 3 },
+  { id: 'J', x: 87, y: 75, cost: 1 },
 ];
 
 export const LINKS = [

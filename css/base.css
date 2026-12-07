@@ -2104,7 +2104,7 @@ h3 {
 /* На узком экране подписи уходят, значки остаются. Текст не убирается
    из дерева, а только прячется с глаз: читалка экрана его по-прежнему
    называет. Подпись почёта остаётся — это главный переход. */
-@media (max-width: 560px) {
+@media (max-width: 700px) {
   .site-nav { gap: 2px; }
   .site-nav__link { padding: 0 calc(var(--step) * 2); }
   .site-nav__link:not(.site-nav__link--honor) .site-nav__text {

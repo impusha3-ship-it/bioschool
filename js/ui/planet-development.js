@@ -35,16 +35,25 @@ export function createPlanetDevelopment({ opener, onPurchase }) {
   note.id = 'planet-lab-purchase-note';
   const status = el('p', { class: 'planet-lab__status', role: 'status' });
   const node = el('dialog', { class: 'planet-lab', 'aria-labelledby': title.id }, [
-    el('header', { class: 'planet-lab__header' }, [
-      title,
-      el('div', { class: 'planet-lab__balance' }, [el('span', {}, 'Очки развития'), balance]),
-      close,
+    el('div', { class: 'planet-lab__chrome' }, [
+      el('header', { class: 'planet-lab__header' }, [
+        title,
+        el('div', { class: 'planet-lab__balance' }, [el('span', {}, 'Очки развития'), balance]),
+        close,
+      ]),
+      tabs,
     ]),
-    tabs,
     el('div', { class: 'planet-lab__body' }, [
-      boards,
+      el('div', { class: 'planet-lab__field' }, [
+        boards,
+        el('div', { class: 'planet-lab__key' }, [
+          el('span', { 'data-state': 'available' }, 'Доступно'),
+          el('span', { 'data-state': 'learned' }, 'Открыто'),
+          el('span', { 'data-state': 'locked' }, 'Закрыто'),
+        ]),
+      ]),
       el('section', { class: 'planet-lab__detail', id: 'planet-lab-upgrade', 'aria-labelledby': 'planet-lab-upgrade-title' }, [
-        detailArt, level, detailTitle, effect, fact,
+        el('div', { class: 'planet-lab__preview' }, detailArt), level, detailTitle, effect, fact,
         el('div', { class: 'planet-lab__actions' }, [note, purchase, status]),
       ]),
     ]),
@@ -125,6 +134,10 @@ export function createPlanetDevelopment({ opener, onPurchase }) {
         const label = item.learned ? 'открыто' : available ? 'доступно' : 'закрыто';
         item.button.setAttribute('aria-label', item.option.name + ', уровень ' + item.tier + ', ' + label);
       }
+      const count = branch.options.filter((item) => item.learned).length;
+      branch.tally.textContent = count + '/2';
+      branch.tab.setAttribute('aria-description', 'Открыто улучшений: ' + count + ' из 2.');
+      branch.board.dataset.started = String(count > 0);
     }
     renderDetails();
   }
@@ -137,7 +150,9 @@ export function createPlanetDevelopment({ opener, onPurchase }) {
     branches = Object.entries(scenario.branches).map(([id, branch], row) => {
       const tabId = 'planet-lab-tab-' + id;
       const boardId = 'planet-lab-board-' + id;
-      const tab = el('button', { id: tabId, type: 'button', role: 'tab', 'aria-controls': boardId }, branch.name);
+      const tally = el('span', { class: 'planet-lab__tally', 'aria-hidden': 'true' });
+      const tab = el('button', { id: tabId, type: 'button', role: 'tab', 'aria-controls': boardId },
+        [el('span', {}, branch.name), tally]);
       const options = [branch.opening, ...branch.forks].map((option, column) => {
         const tier = column ? 2 : 1;
         const index = ATLAS_ORDER[node.dataset.atlas].indexOf(option.id);
@@ -150,13 +165,17 @@ export function createPlanetDevelopment({ opener, onPurchase }) {
         return { button, image, badge, tier, option };
       });
       const board = el('div', { id: boardId, class: 'planet-lab__board', role: 'tabpanel', 'aria-labelledby': tabId, hidden: row !== 0 }, [
+        el('div', { class: 'planet-lab__stages', 'aria-hidden': 'true' }, [
+          el('span', {}, 'Уровень 1'),
+          el('span', {}, 'Уровень 2'),
+        ]),
         el('div', { class: 'planet-lab__tree' }, [
           options[0].button,
           el('span', { class: 'planet-lab__lines', 'aria-hidden': 'true' }),
           el('div', { class: 'planet-lab__forks' }, options.slice(1).map(({ button }) => button)),
         ]),
       ]);
-      const entry = { id, tab, board, options, selected: options[0] };
+      const entry = { id, tab, tally, board, options, selected: options[0] };
       tab.addEventListener('click', () => selectBranch(entry));
       for (const item of options) {
         item.button.addEventListener('click', () => {

@@ -37,6 +37,7 @@ export function renderPlanetPage() {
   });
 
   const canvas = el('canvas', { 'aria-hidden': 'true' });
+  const mapRound = el('span', { class: 'planet__map-round' });
   const drawMap = createPlanetMap(canvas);
   const sectorButtons = SECTORS.map(({ id, x, y }) => {
     const node = el('button', { type: 'button', class: 'planet__sector' }, id);
@@ -131,6 +132,7 @@ export function renderPlanetPage() {
     defenseBar.value = state.turn;
     defenseBar.setAttribute('aria-label', defenseTitle.textContent);
     defenseCount.textContent = state.turn + ' / ' + limit;
+    mapRound.textContent = 'Ход ' + state.turn + ' / ' + limit;
     const untilGuard = difficulty.guardEvery - state.turn % difficulty.guardEvery;
     const nextDefense = state.turn + untilGuard < limit
       ? 'Ходов до возможного усиления · ' + untilGuard : 'Подходит срок завершения разработки.';
@@ -170,7 +172,7 @@ export function renderPlanetPage() {
       node.setAttribute('aria-label', 'Сектор ' + id + stateLabel + (target ? ', цель' : '') + (id === guarded ? ', под защитой' : ''));
       node.setAttribute('aria-description', 'Связи: ' + neighborsOf(id).join(', '));
     }
-    drawMap(state);
+    drawMap(state, selected);
     showDevelopment.textContent = 'Развитие · ' + state.points + ' очк. →';
     development.update(state, finished);
   }
@@ -280,8 +282,13 @@ export function renderPlanetPage() {
     ]),
     el('div', { class: 'planet__board' }, [
       el('div', { class: 'planet__map' }, [
+        el('header', { class: 'planet__map-header' }, [el('h2', {}, 'Карта секторов'), mapRound]),
         el('div', { class: 'planet__plot', role: 'group', 'aria-label': 'Секторы Земли' },
-          [canvas, ...sectorButtons.map(({ node }) => node)]),
+          [
+            el('img', { class: 'planet__terrain', src: './img/bio/planet-terrain.jpg', alt: '', decoding: 'async' }),
+            canvas,
+            ...sectorButtons.map(({ node }) => node),
+          ]),
         el('div', { class: 'planet__legend' }, [
           el('span', { 'data-status': 'occupied' }, 'Захвачен'),
           el('span', { 'data-status': 'available' }, 'Доступен'),
