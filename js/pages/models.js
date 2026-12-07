@@ -103,6 +103,14 @@ export async function renderModelsPage() {
       'Клетку можно повернуть, приблизить и разобрать по частям. Четверть вырезана, '
       + 'чтобы было видно внутрь. Размеры схематичны: уместить в один кадр ядро и рибосому '
       + 'в настоящем масштабе нельзя — ядро крупнее рибосомы в сотни раз.'),
+    el('a', { class: 'outbreak-entry', href: '#/models/outbreak' }, [
+      el('span', { class: 'outbreak-entry__sign', 'aria-hidden': 'true' }, '✳'),
+      el('span', {}, [
+        el('strong', {}, 'Цепная реакция'),
+        el('span', {}, 'Игра о путях передачи вирусов'),
+      ]),
+      el('span', { class: 'outbreak-entry__arrow', 'aria-hidden': 'true' }, '→'),
+    ]),
   ]);
 
   let THREE;

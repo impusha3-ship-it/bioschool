@@ -50,6 +50,10 @@ export function parseRoute(hash) {
     return { name: 'models', params: {} };
   }
 
+  if (parts[0] === 'models' && parts[1] === 'outbreak' && parts.length === 2) {
+    return { name: 'outbreak', params: {} };
+  }
+
   if (parts[0] === 'sources' && parts.length === 1) {
     return { name: 'sources', params: {} };
   }

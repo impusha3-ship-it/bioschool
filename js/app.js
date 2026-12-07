@@ -27,6 +27,7 @@ const PAGES = {
   me: renderMePage,
   tablo: renderTabloPage,
   models: renderModelsPage,
+  outbreak: async () => (await import('./pages/outbreak.js')).renderOutbreakPage(),
   sources: renderSourcesPage,
   notfound: renderNotFoundPage,
 };

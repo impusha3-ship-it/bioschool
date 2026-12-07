@@ -2116,8 +2116,24 @@ h3 {
     white-space: nowrap;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 420px) {
+  .site-header { gap: 4px; padding-inline: 10px; }
   .site-header__home { font-size: 0; gap: 0; }
+  .site-nav__link--honor .site-nav__text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .site-header__who {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    line-height: 30px;
+    text-overflow: ellipsis;
+  }
 }
 
 /*
