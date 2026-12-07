@@ -108,6 +108,7 @@ export function renderPlanetPage() {
   let upgradeCards = [];
 
   function renderBranches(branches) {
+    const revealOnPurchase = state.scenarioId !== 'colony';
     upgradeCards = Object.entries(branches).map(([id, branch]) => {
       const heading = el('h3', { tabindex: '-1' }, [
         el('span', { 'aria-hidden': 'true' }, branch.mark), branch.name,
@@ -115,10 +116,11 @@ export function renderPlanetPage() {
       const rank = el('span', { class: 'planet__rank' });
       const choices = [branch.opening, ...branch.forks].map((option) => {
         const purchase = el('button', { type: 'button' });
+        const fact = el('p', { class: 'planet__fact', hidden: revealOnPurchase, tabindex: '-1' }, option.fact);
         const row = el('div', { class: 'planet__choice' }, [
           el('strong', {}, option.name),
-          el('p', {}, option.fact),
           el('p', { class: 'planet__effect' }, 'В игре · ' + option.detail),
+          fact,
           purchase,
         ]);
         purchase.addEventListener('click', () => {
@@ -127,20 +129,19 @@ export function renderPlanetPage() {
           state = improved;
           developmentStatus.textContent = 'Получено улучшение «' + option.name + '».';
           update();
-          heading.focus();
+          (revealOnPurchase ? fact : heading).focus();
         });
-        return { purchase, row, option };
+        return { purchase, row, option, fact };
       });
       const card = el('article', { class: 'planet__upgrade' }, [
         el('header', {}, [heading, rank]),
-        branch.baseline ? el('p', { class: 'planet__baseline' }, branch.baseline) : null,
         choices[0].row,
         el('div', { class: 'planet__forks', role: 'group', 'aria-label': 'Выбор второго уровня' }, [
           el('p', {}, 'Уровень 2 · выбери одно'),
           ...choices.slice(1).map(({ row }) => row),
         ]),
       ]);
-      return { id, rank, choices, card };
+      return { id, rank, choices, card, revealOnPurchase };
     });
     branchesPanel.replaceChildren(...upgradeCards.map(({ card }) => card));
   }
@@ -148,13 +149,14 @@ export function renderPlanetPage() {
   function updateDevelopment(finished) {
     developmentBalance.textContent = state.points;
     showDevelopment.textContent = 'Развитие · ' + state.points + ' очк. →';
-    for (const { id, rank, choices } of upgradeCards) {
+    for (const { id, rank, choices, revealOnPurchase } of upgradeCards) {
       const options = upgradeOptions(state, id);
       const level = choices.filter(({ option }) => state.upgrades.includes(option.id)).length;
       rank.textContent = level + ' / 2';
-      for (const { option, purchase, row } of choices) {
+      for (const { option, purchase, row, fact } of choices) {
         const learned = state.upgrades.includes(option.id);
         const available = options.includes(option);
+        fact.hidden = revealOnPurchase && !learned;
         row.dataset.level = learned ? 'learned' : available ? 'next' : 'locked';
         purchase.disabled = Boolean(finished) || !available || state.points < option.cost;
         purchase.textContent = learned ? 'Куплено' : level === 2 ? 'Выбран другой вариант' : 'Открыть за ' + option.cost + ' очк.';
@@ -348,7 +350,7 @@ export function renderPlanetPage() {
       el('header', {}, [
         el('div', {}, [
           development,
-          el('p', {}, 'В каждой карточке есть факт из биологии и игровой эффект. Развитие тратит очки, а не ходы.'),
+          el('p', {}, 'За захваты получаешь очки развития. Улучшения не тратят ходы.'),
         ]),
         el('p', { class: 'planet__balance' }, ['Очки развития ', developmentBalance]),
       ]),
